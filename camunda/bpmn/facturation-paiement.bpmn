@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="facturation-paiement_definitions" targetNamespace="http://logisphere.tn/bpmn" exporter="Camunda Modeler" exporterVersion="5.0.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:collaboration id="facturation-paiement_collaboration">
+    <bpmn:participant id="facturation-paiement_pool" name="LogiSphere – Processus 2 : facturation et paiement" processRef="facturation-paiement"/>
+  </bpmn:collaboration>
+  <bpmn:process id="facturation-paiement" name="Facturation et paiement" isExecutable="true" camunda:historyTimeToLive="180" camunda:versionTag="1.0">
+    <bpmn:documentation>Processus 2. Démarré par l'événement LivraisonConfirmee (businessKey = commandeId). La Finance garde son logiciel comptable : la validation de la facture et la saisie du paiement s'y font, et arrivent dans Camunda sous forme d'événements (FactureValidee, PaiementEnregistre).</bpmn:documentation>
+    <bpmn:laneSet id="facturation-paiement_lanes">
+      <bpmn:lane id="facturation-paiement_lane0" name="Finance">
+        <bpmn:flowNodeRef>livraisonConfirmee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>genererFacture</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>factureValidee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>paiementEnregistre</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="facturation-paiement_lane1" name="Ventes">
+        <bpmn:flowNodeRef>lireCommande</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>statutFacturee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>statutPayee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>commandePayee</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="livraisonConfirmee" name="Livraison confirmée">
+      <bpmn:documentation>Même message que l'événement intermédiaire du processus 1 : une seule corrélation (all = true) termine le processus 1 et démarre celui-ci, avec les variables commandeId, livraisonId et dateLivraison.</bpmn:documentation>
+      <bpmn:messageEventDefinition id="livraisonConfirmee_def" messageRef="message_LivraisonConfirmee"/>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="lireCommande" name="Lire la commande" camunda:asyncBefore="true">
+      <bpmn:documentation>OrderService.getOrder : GET /commandes/{commandeId}, pour transmettre le montant à la Finance.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.order-url')}/commandes/${commandeId}</camunda:inputParameter>
+            <camunda:inputParameter name="method">GET</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([200].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('OrderService.getOrder : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+            <camunda:outputParameter name="montantTotal">${S(response).prop('montantTotal').numberValue()}</camunda:outputParameter>
+            <camunda:outputParameter name="clientId">${S(response).prop('clientId').stringValue()}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="genererFacture" name="Générer la facture" camunda:asyncBefore="true">
+      <bpmn:documentation>InvoiceService.generateInvoice : POST /factures. La facture est déposée dans le logiciel comptable par l'adaptateur Finance, où le comptable la valide.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.invoice-url')}/factures</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="groovy">S('{}').prop('commandeId', commandeId).prop('montant', montantTotal).toString()</camunda:script>
+            </camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([201].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('InvoiceService.generateInvoice : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+            <camunda:outputParameter name="factureId">${S(response).prop('factureId').stringValue()}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="factureValidee" name="Facture validée">
+      <bpmn:documentation>Le comptable valide la facture dans le logiciel comptable existant (ses écrans habituels). L'adaptateur Finance transmet la validation à Camunda par l'ESB Commandes &amp; Finance (POST /engine-rest/message FactureValidee, businessKey = commandeId).</bpmn:documentation>
+      <bpmn:messageEventDefinition id="factureValidee_def" messageRef="message_FactureValidee"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="statutFacturee" name="Passer la commande à « Facturée »">
+      <bpmn:documentation>OrderService.updateOrderStatus : PATCH /commandes/{commandeId}/statut, statut FACTUREE.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.order-url')}/commandes/${commandeId}/statut</camunda:inputParameter>
+            <camunda:inputParameter name="method">PATCH</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">{"statut": "FACTUREE"}</camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([200].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('OrderService.updateOrderStatus : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="paiementEnregistre" name="Paiement enregistré">
+      <bpmn:documentation>Le comptable saisit le paiement reçu dans le logiciel comptable existant. PaymentService le remonte par l'adaptateur Finance et l'ESB Commandes &amp; Finance (POST /engine-rest/message PaiementEnregistre, businessKey = commandeId, variables factureId, referencePaiement, montant).</bpmn:documentation>
+      <bpmn:messageEventDefinition id="paiementEnregistre_def" messageRef="message_PaiementEnregistre"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="statutPayee" name="Passer la commande à « Payée »">
+      <bpmn:documentation>OrderService.updateOrderStatus : PATCH /commandes/{commandeId}/statut, statut PAYEE.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.order-url')}/commandes/${commandeId}/statut</camunda:inputParameter>
+            <camunda:inputParameter name="method">PATCH</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">{"statut": "PAYEE"}</camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([200].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('OrderService.updateOrderStatus : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="commandePayee" name="Commande payée"/>
+    <bpmn:sequenceFlow id="flow_livraisonConfirmee_lireCommande" sourceRef="livraisonConfirmee" targetRef="lireCommande"/>
+    <bpmn:sequenceFlow id="flow_lireCommande_genererFacture" sourceRef="lireCommande" targetRef="genererFacture"/>
+    <bpmn:sequenceFlow id="flow_genererFacture_factureValidee" sourceRef="genererFacture" targetRef="factureValidee"/>
+    <bpmn:sequenceFlow id="flow_factureValidee_statutFacturee" sourceRef="factureValidee" targetRef="statutFacturee"/>
+    <bpmn:sequenceFlow id="flow_statutFacturee_paiementEnregistre" sourceRef="statutFacturee" targetRef="paiementEnregistre"/>
+    <bpmn:sequenceFlow id="flow_paiementEnregistre_statutPayee" sourceRef="paiementEnregistre" targetRef="statutPayee"/>
+    <bpmn:sequenceFlow id="flow_statutPayee_commandePayee" sourceRef="statutPayee" targetRef="commandePayee"/>
+  </bpmn:process>
+  <bpmn:message id="message_LivraisonConfirmee" name="LivraisonConfirmee"/>
+  <bpmn:message id="message_FactureValidee" name="FactureValidee"/>
+  <bpmn:message id="message_PaiementEnregistre" name="PaiementEnregistre"/>
+  <bpmndi:BPMNDiagram id="facturation-paiement_diagram">
+    <bpmndi:BPMNPlane id="facturation-paiement_plane" bpmnElement="facturation-paiement_collaboration">
+      <bpmndi:BPMNShape id="facturation-paiement_pool_di" bpmnElement="facturation-paiement_pool" isHorizontal="true">
+        <dc:Bounds x="150" y="80" width="1260" height="340"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="facturation-paiement_lane0_di" bpmnElement="facturation-paiement_lane0" isHorizontal="true">
+        <dc:Bounds x="180" y="80" width="1230" height="170"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="facturation-paiement_lane1_di" bpmnElement="facturation-paiement_lane1" isHorizontal="true">
+        <dc:Bounds x="180" y="250" width="1230" height="170"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="livraisonConfirmee_di" bpmnElement="livraisonConfirmee">
+        <dc:Bounds x="252" y="147" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="220" y="188" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="lireCommande_di" bpmnElement="lireCommande">
+        <dc:Bounds x="370" y="295" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="genererFacture_di" bpmnElement="genererFacture">
+        <dc:Bounds x="520" y="125" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="factureValidee_di" bpmnElement="factureValidee">
+        <dc:Bounds x="702" y="147" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="670" y="188" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="statutFacturee_di" bpmnElement="statutFacturee">
+        <dc:Bounds x="820" y="295" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="paiementEnregistre_di" bpmnElement="paiementEnregistre">
+        <dc:Bounds x="1002" y="147" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="970" y="188" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="statutPayee_di" bpmnElement="statutPayee">
+        <dc:Bounds x="1120" y="295" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="commandePayee_di" bpmnElement="commandePayee">
+        <dc:Bounds x="1302" y="317" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1270" y="358" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow_livraisonConfirmee_lireCommande_di" bpmnElement="flow_livraisonConfirmee_lireCommande">
+        <di:waypoint x="288" y="165"/>
+        <di:waypoint x="329" y="165"/>
+        <di:waypoint x="329" y="335"/>
+        <di:waypoint x="370" y="335"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_lireCommande_genererFacture_di" bpmnElement="flow_lireCommande_genererFacture">
+        <di:waypoint x="470" y="335"/>
+        <di:waypoint x="495" y="335"/>
+        <di:waypoint x="495" y="165"/>
+        <di:waypoint x="520" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_genererFacture_factureValidee_di" bpmnElement="flow_genererFacture_factureValidee">
+        <di:waypoint x="620" y="165"/>
+        <di:waypoint x="702" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_factureValidee_statutFacturee_di" bpmnElement="flow_factureValidee_statutFacturee">
+        <di:waypoint x="738" y="165"/>
+        <di:waypoint x="779" y="165"/>
+        <di:waypoint x="779" y="335"/>
+        <di:waypoint x="820" y="335"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_statutFacturee_paiementEnregistre_di" bpmnElement="flow_statutFacturee_paiementEnregistre">
+        <di:waypoint x="920" y="335"/>
+        <di:waypoint x="961" y="335"/>
+        <di:waypoint x="961" y="165"/>
+        <di:waypoint x="1002" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_paiementEnregistre_statutPayee_di" bpmnElement="flow_paiementEnregistre_statutPayee">
+        <di:waypoint x="1038" y="165"/>
+        <di:waypoint x="1079" y="165"/>
+        <di:waypoint x="1079" y="335"/>
+        <di:waypoint x="1120" y="335"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_statutPayee_commandePayee_di" bpmnElement="flow_statutPayee_commandePayee">
+        <di:waypoint x="1220" y="335"/>
+        <di:waypoint x="1302" y="335"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

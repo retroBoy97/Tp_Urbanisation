@@ -1,0 +1,43 @@
+# LogiSphere orchestration server: Camunda 7 Run and its database.
+#   Start:  docker compose up -d --build
+#   Reset:  docker compose down -v && docker compose up -d
+# Demo passwords only.
+
+name: logisphere-camunda
+
+services:
+  pg-camunda:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bd_camunda
+      POSTGRES_USER: camunda
+      POSTGRES_PASSWORD: camunda_pwd
+    volumes:
+      - camunda-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "camunda", "-d", "bd_camunda"]
+      interval: 2s
+      retries: 30
+
+  camunda:
+    build: .
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    environment:
+      CAMUNDA_DB_URL: jdbc:postgresql://pg-camunda:5432/bd_camunda
+      # Addresses of the operations called by the processes (services today, ESBs later).
+      ORDER_URL: http://host.docker.internal:8001
+      STOCK_URL: http://host.docker.internal:8002
+      SHIPMENT_URL: http://host.docker.internal:8003
+      INVOICE_URL: http://host.docker.internal:8004
+      PAYMENT_URL: http://host.docker.internal:8005
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./bpmn:/camunda/configuration/resources:ro,z
+    depends_on:
+      pg-camunda: { condition: service_healthy }
+
+volumes:
+  camunda-data:

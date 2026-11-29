@@ -1,0 +1,503 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="traitement-livraison-commande_definitions" targetNamespace="http://logisphere.tn/bpmn" exporter="Camunda Modeler" exporterVersion="5.0.0" modeler:executionPlatform="Camunda Platform" modeler:executionPlatformVersion="7.24.0">
+  <bpmn:collaboration id="traitement-livraison-commande_collaboration">
+    <bpmn:participant id="traitement-livraison-commande_pool" name="LogiSphere – Processus 1 : traitement et livraison d'une commande" processRef="traitement-livraison-commande"/>
+  </bpmn:collaboration>
+  <bpmn:process id="traitement-livraison-commande" name="Traitement et livraison d'une commande" isExecutable="true" camunda:historyTimeToLive="180" camunda:versionTag="1.0">
+    <bpmn:documentation>Processus 1. Démarré par l'API Gateway avec la variable commande (CreationCommande). Se termine quand l'événement LivraisonConfirmee est reçu, ce qui démarre aussi le processus 2.</bpmn:documentation>
+    <bpmn:laneSet id="traitement-livraison-commande_lanes">
+      <bpmn:lane id="traitement-livraison-commande_lane0" name="Ventes">
+        <bpmn:flowNodeRef>commandeRecue</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>validerCommande</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>commandeValide_gw</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>commandeRefusee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>statutReservee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>statutPreparee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>preparationEtPlanification_join</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>statutExpediee</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>statutLivree</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>commandeLivree</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="traitement-livraison-commande_lane1" name="Logistique – entrepôt">
+        <bpmn:flowNodeRef>verifierStock</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>stockDisponible_gw</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>reserverArticles</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>preparationEtPlanification_fork</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>preparerColis</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="traitement-livraison-commande_lane2" name="Logistique – transport">
+        <bpmn:flowNodeRef>stockInsuffisant</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>planifierExpedition</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>livraisonConfirmee</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="commandeRecue" name="Commande reçue">
+      <bpmn:documentation>Démarré par l'API Gateway (POST /engine-rest/process-definition/key/traitement-livraison-commande/start) avec la variable commande : {clientId, adresse, articles[{sku, quantite, prixUnitaire}]}.</bpmn:documentation>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="validerCommande" name="Valider la commande" camunda:asyncBefore="true">
+      <bpmn:documentation>OrderService.validateOrder : POST /commandes. 201 → commande VALIDEE ; 422 → commande refusée.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.order-url')}/commandes</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">${commande.toString()}</camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([201, 422].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('OrderService.validateOrder : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+            <camunda:outputParameter name="commandeValide">${statusCode == 201}</camunda:outputParameter>
+            <camunda:outputParameter name="commandeId">${statusCode == 201 ? S(response).prop('commandeId').stringValue() : null}</camunda:outputParameter>
+            <camunda:outputParameter name="montantTotal">${statusCode == 201 ? S(response).prop('montantTotal').numberValue() : null}</camunda:outputParameter>
+            <camunda:outputParameter name="motifRefus">${statusCode == 422 ? S(response).prop('message').stringValue() : null}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="commandeValide_gw" name="Commande valide ?"/>
+    <bpmn:endEvent id="commandeRefusee" name="Commande refusée">
+      <bpmn:documentation>Client inconnu ou données invalides (422). Rien n'est enregistré.</bpmn:documentation>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="verifierStock" name="Vérifier le stock" camunda:asyncBefore="true">
+      <bpmn:documentation>StockService.checkStock : POST /stock/verification.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.stock-url')}/stock/verification</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="groovy">S('{}').prop('commandeId', commandeId).prop('articles', S(commande.toString()).prop('articles')).toString()</camunda:script>
+            </camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([200].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('StockService.checkStock : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+            <camunda:outputParameter name="stockDisponible">${S(response).prop('disponible').boolValue()}</camunda:outputParameter>
+            <camunda:outputParameter name="articlesManquants">${S(response).prop('manquants').toString()}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="stockDisponible_gw" name="Stock disponible ?"/>
+    <bpmn:endEvent id="stockInsuffisant" name="Stock insuffisant">
+      <bpmn:documentation>Au moins un article manque (articlesManquants). La commande reste VALIDEE, aucun article n'est réservé.</bpmn:documentation>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="reserverArticles" name="Réserver les articles" camunda:asyncBefore="true">
+      <bpmn:documentation>StockService.reserveItems : POST /stock/reservations (tout ou rien, rejouable).</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.stock-url')}/stock/reservations</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="groovy">S('{}').prop('commandeId', commandeId).prop('articles', S(commande.toString()).prop('articles')).toString()</camunda:script>
+            </camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([201].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('StockService.reserveItems : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="statutReservee" name="Passer la commande à « Réservée »" camunda:asyncBefore="true">
+      <bpmn:documentation>OrderService.updateOrderStatus : PATCH /commandes/{commandeId}/statut, statut RESERVEE.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.order-url')}/commandes/${commandeId}/statut</camunda:inputParameter>
+            <camunda:inputParameter name="method">PATCH</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">{"statut": "RESERVEE"}</camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([200].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('OrderService.updateOrderStatus : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="preparationEtPlanification_fork" name=""/>
+    <bpmn:userTask id="preparerColis" name="Préparer le colis" camunda:candidateGroups="entrepot">
+      <bpmn:documentation>Tâche manuelle du gestionnaire d'entrepôt (Tasklist). Elle se déroule en parallèle de la planification de l'expédition.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="commandeId" label="Commande" type="string" defaultValue="${commandeId}">
+            <camunda:validation>
+              <camunda:constraint name="readonly"/>
+            </camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="colisPrepare" label="Colis préparé et prêt à être remis au transporteur" type="boolean">
+            <camunda:validation>
+              <camunda:constraint name="required"/>
+            </camunda:validation>
+          </camunda:formField>
+        </camunda:formData>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="planifierExpedition" name="Planifier l'expédition" camunda:asyncBefore="true">
+      <bpmn:documentation>ShipmentService.scheduleShipment : POST /livraisons. En parallèle de la préparation du colis.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.shipment-url')}/livraisons</camunda:inputParameter>
+            <camunda:inputParameter name="method">POST</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">
+              <camunda:script scriptFormat="groovy">S('{}').prop('commandeId', commandeId).prop('adresse', S(commande.toString()).prop('adresse').stringValue()).toString()</camunda:script>
+            </camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([201].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('ShipmentService.scheduleShipment : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+            <camunda:outputParameter name="livraisonId">${S(response).prop('livraisonId').stringValue()}</camunda:outputParameter>
+            <camunda:outputParameter name="datePrevue">${S(response).prop('datePrevue').stringValue()}</camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="statutPreparee" name="Passer la commande à « Préparée »" camunda:asyncBefore="true">
+      <bpmn:documentation>OrderService.updateOrderStatus : PATCH /commandes/{commandeId}/statut, statut PREPAREE.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.order-url')}/commandes/${commandeId}/statut</camunda:inputParameter>
+            <camunda:inputParameter name="method">PATCH</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">{"statut": "PREPAREE"}</camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([200].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('OrderService.updateOrderStatus : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:parallelGateway id="preparationEtPlanification_join" name=""/>
+    <bpmn:serviceTask id="statutExpediee" name="Passer la commande à « Expédiée »" camunda:asyncBefore="true">
+      <bpmn:documentation>OrderService.updateOrderStatus : PATCH /commandes/{commandeId}/statut, statut EXPEDIEE.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.order-url')}/commandes/${commandeId}/statut</camunda:inputParameter>
+            <camunda:inputParameter name="method">PATCH</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">{"statut": "EXPEDIEE"}</camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([200].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('OrderService.updateOrderStatus : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:intermediateCatchEvent id="livraisonConfirmee" name="Livraison confirmée">
+      <bpmn:documentation>Événement LivraisonConfirmee publié par ShipmentService sur le broker, transmis à Camunda par l'ESB Exécution (POST /engine-rest/message, businessKey = commandeId, all = true).</bpmn:documentation>
+      <bpmn:messageEventDefinition id="livraisonConfirmee_def" messageRef="message_LivraisonConfirmee"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:serviceTask id="statutLivree" name="Passer la commande à « Livrée »">
+      <bpmn:documentation>OrderService.updateOrderStatus : PATCH /commandes/{commandeId}/statut, statut LIVREE.</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:connector>
+          <camunda:inputOutput>
+            <camunda:inputParameter name="url">${environment.getProperty('logisphere.order-url')}/commandes/${commandeId}/statut</camunda:inputParameter>
+            <camunda:inputParameter name="method">PATCH</camunda:inputParameter>
+            <camunda:inputParameter name="headers">
+              <camunda:map>
+                <camunda:entry key="Content-Type">application/json</camunda:entry>
+                <camunda:entry key="Accept">application/json</camunda:entry>
+              </camunda:map>
+            </camunda:inputParameter>
+            <camunda:inputParameter name="payload">{"statut": "LIVREE"}</camunda:inputParameter>
+            <camunda:outputParameter name="statutHttp">
+              <camunda:script scriptFormat="groovy">if (!([200].contains(statusCode))) {
+  throw new org.camunda.bpm.engine.ProcessEngineException('OrderService.updateOrderStatus : HTTP ' + statusCode + ' ' + response)
+}
+statusCode</camunda:script>
+            </camunda:outputParameter>
+          </camunda:inputOutput>
+          <camunda:connectorId>http-connector</camunda:connectorId>
+        </camunda:connector>
+      </bpmn:extensionElements>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="commandeLivree" name="Commande livrée"/>
+    <bpmn:sequenceFlow id="flow_commandeRecue_validerCommande" sourceRef="commandeRecue" targetRef="validerCommande"/>
+    <bpmn:sequenceFlow id="flow_validerCommande_commandeValide_gw" sourceRef="validerCommande" targetRef="commandeValide_gw"/>
+    <bpmn:sequenceFlow id="flow_commandeValide_gw_commandeRefusee" name="non" sourceRef="commandeValide_gw" targetRef="commandeRefusee">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!commandeValide}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_commandeValide_gw_verifierStock" name="oui" sourceRef="commandeValide_gw" targetRef="verifierStock">
+      <bpmn:extensionElements>
+        <camunda:executionListener expression="${execution.setProcessBusinessKey(commandeId)}" event="take"/>
+      </bpmn:extensionElements>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${commandeValide}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_verifierStock_stockDisponible_gw" sourceRef="verifierStock" targetRef="stockDisponible_gw"/>
+    <bpmn:sequenceFlow id="flow_stockDisponible_gw_stockInsuffisant" name="non" sourceRef="stockDisponible_gw" targetRef="stockInsuffisant">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${!stockDisponible}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_stockDisponible_gw_reserverArticles" name="oui" sourceRef="stockDisponible_gw" targetRef="reserverArticles">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${stockDisponible}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_reserverArticles_statutReservee" sourceRef="reserverArticles" targetRef="statutReservee"/>
+    <bpmn:sequenceFlow id="flow_statutReservee_preparationEtPlanification_fork" sourceRef="statutReservee" targetRef="preparationEtPlanification_fork"/>
+    <bpmn:sequenceFlow id="flow_preparationEtPlanification_fork_preparerColis" sourceRef="preparationEtPlanification_fork" targetRef="preparerColis"/>
+    <bpmn:sequenceFlow id="flow_preparationEtPlanification_fork_planifierExpedition" sourceRef="preparationEtPlanification_fork" targetRef="planifierExpedition"/>
+    <bpmn:sequenceFlow id="flow_preparerColis_statutPreparee" sourceRef="preparerColis" targetRef="statutPreparee"/>
+    <bpmn:sequenceFlow id="flow_statutPreparee_preparationEtPlanification_join" sourceRef="statutPreparee" targetRef="preparationEtPlanification_join"/>
+    <bpmn:sequenceFlow id="flow_planifierExpedition_preparationEtPlanification_join" sourceRef="planifierExpedition" targetRef="preparationEtPlanification_join"/>
+    <bpmn:sequenceFlow id="flow_preparationEtPlanification_join_statutExpediee" sourceRef="preparationEtPlanification_join" targetRef="statutExpediee"/>
+    <bpmn:sequenceFlow id="flow_statutExpediee_livraisonConfirmee" sourceRef="statutExpediee" targetRef="livraisonConfirmee"/>
+    <bpmn:sequenceFlow id="flow_livraisonConfirmee_statutLivree" sourceRef="livraisonConfirmee" targetRef="statutLivree"/>
+    <bpmn:sequenceFlow id="flow_statutLivree_commandeLivree" sourceRef="statutLivree" targetRef="commandeLivree"/>
+  </bpmn:process>
+  <bpmn:message id="message_LivraisonConfirmee" name="LivraisonConfirmee"/>
+  <bpmndi:BPMNDiagram id="traitement-livraison-commande_diagram">
+    <bpmndi:BPMNPlane id="traitement-livraison-commande_plane" bpmnElement="traitement-livraison-commande_collaboration">
+      <bpmndi:BPMNShape id="traitement-livraison-commande_pool_di" bpmnElement="traitement-livraison-commande_pool" isHorizontal="true">
+        <dc:Bounds x="150" y="80" width="2310" height="510"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="traitement-livraison-commande_lane0_di" bpmnElement="traitement-livraison-commande_lane0" isHorizontal="true">
+        <dc:Bounds x="180" y="80" width="2280" height="170"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="traitement-livraison-commande_lane1_di" bpmnElement="traitement-livraison-commande_lane1" isHorizontal="true">
+        <dc:Bounds x="180" y="250" width="2280" height="170"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="traitement-livraison-commande_lane2_di" bpmnElement="traitement-livraison-commande_lane2" isHorizontal="true">
+        <dc:Bounds x="180" y="420" width="2280" height="170"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="commandeRecue_di" bpmnElement="commandeRecue">
+        <dc:Bounds x="252" y="147" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="220" y="188" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="validerCommande_di" bpmnElement="validerCommande">
+        <dc:Bounds x="370" y="125" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="commandeValide_gw_di" bpmnElement="commandeValide_gw">
+        <dc:Bounds x="545" y="140" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="520" y="108" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="commandeRefusee_di" bpmnElement="commandeRefusee">
+        <dc:Bounds x="702" y="147" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="670" y="188" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="verifierStock_di" bpmnElement="verifierStock">
+        <dc:Bounds x="670" y="295" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="stockDisponible_gw_di" bpmnElement="stockDisponible_gw">
+        <dc:Bounds x="845" y="310" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="820" y="278" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="stockInsuffisant_di" bpmnElement="stockInsuffisant">
+        <dc:Bounds x="852" y="487" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="820" y="528" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="reserverArticles_di" bpmnElement="reserverArticles">
+        <dc:Bounds x="970" y="295" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="statutReservee_di" bpmnElement="statutReservee">
+        <dc:Bounds x="1120" y="125" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="preparationEtPlanification_fork_di" bpmnElement="preparationEtPlanification_fork">
+        <dc:Bounds x="1295" y="310" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1270" y="278" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="preparerColis_di" bpmnElement="preparerColis">
+        <dc:Bounds x="1420" y="295" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="planifierExpedition_di" bpmnElement="planifierExpedition">
+        <dc:Bounds x="1420" y="465" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="statutPreparee_di" bpmnElement="statutPreparee">
+        <dc:Bounds x="1570" y="125" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="preparationEtPlanification_join_di" bpmnElement="preparationEtPlanification_join">
+        <dc:Bounds x="1745" y="140" width="50" height="50"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1720" y="108" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="statutExpediee_di" bpmnElement="statutExpediee">
+        <dc:Bounds x="1870" y="125" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="livraisonConfirmee_di" bpmnElement="livraisonConfirmee">
+        <dc:Bounds x="2052" y="487" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2020" y="528" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="statutLivree_di" bpmnElement="statutLivree">
+        <dc:Bounds x="2170" y="125" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="commandeLivree_di" bpmnElement="commandeLivree">
+        <dc:Bounds x="2352" y="147" width="36" height="36"/>
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2320" y="188" width="100" height="27"/>
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="flow_commandeRecue_validerCommande_di" bpmnElement="flow_commandeRecue_validerCommande">
+        <di:waypoint x="288" y="165"/>
+        <di:waypoint x="370" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_validerCommande_commandeValide_gw_di" bpmnElement="flow_validerCommande_commandeValide_gw">
+        <di:waypoint x="470" y="165"/>
+        <di:waypoint x="545" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_commandeValide_gw_commandeRefusee_di" bpmnElement="flow_commandeValide_gw_commandeRefusee">
+        <di:waypoint x="595" y="165"/>
+        <di:waypoint x="702" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_commandeValide_gw_verifierStock_di" bpmnElement="flow_commandeValide_gw_verifierStock">
+        <di:waypoint x="570" y="190"/>
+        <di:waypoint x="570" y="335"/>
+        <di:waypoint x="670" y="335"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_verifierStock_stockDisponible_gw_di" bpmnElement="flow_verifierStock_stockDisponible_gw">
+        <di:waypoint x="770" y="335"/>
+        <di:waypoint x="845" y="335"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_stockDisponible_gw_stockInsuffisant_di" bpmnElement="flow_stockDisponible_gw_stockInsuffisant">
+        <di:waypoint x="870" y="360"/>
+        <di:waypoint x="870" y="505"/>
+        <di:waypoint x="852" y="505"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_stockDisponible_gw_reserverArticles_di" bpmnElement="flow_stockDisponible_gw_reserverArticles">
+        <di:waypoint x="895" y="335"/>
+        <di:waypoint x="970" y="335"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_reserverArticles_statutReservee_di" bpmnElement="flow_reserverArticles_statutReservee">
+        <di:waypoint x="1070" y="335"/>
+        <di:waypoint x="1095" y="335"/>
+        <di:waypoint x="1095" y="165"/>
+        <di:waypoint x="1120" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_statutReservee_preparationEtPlanification_fork_di" bpmnElement="flow_statutReservee_preparationEtPlanification_fork">
+        <di:waypoint x="1220" y="165"/>
+        <di:waypoint x="1320" y="165"/>
+        <di:waypoint x="1320" y="310"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_preparationEtPlanification_fork_preparerColis_di" bpmnElement="flow_preparationEtPlanification_fork_preparerColis">
+        <di:waypoint x="1345" y="335"/>
+        <di:waypoint x="1420" y="335"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_preparationEtPlanification_fork_planifierExpedition_di" bpmnElement="flow_preparationEtPlanification_fork_planifierExpedition">
+        <di:waypoint x="1320" y="360"/>
+        <di:waypoint x="1320" y="505"/>
+        <di:waypoint x="1420" y="505"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_preparerColis_statutPreparee_di" bpmnElement="flow_preparerColis_statutPreparee">
+        <di:waypoint x="1520" y="335"/>
+        <di:waypoint x="1545" y="335"/>
+        <di:waypoint x="1545" y="165"/>
+        <di:waypoint x="1570" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_statutPreparee_preparationEtPlanification_join_di" bpmnElement="flow_statutPreparee_preparationEtPlanification_join">
+        <di:waypoint x="1670" y="165"/>
+        <di:waypoint x="1745" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_planifierExpedition_preparationEtPlanification_join_di" bpmnElement="flow_planifierExpedition_preparationEtPlanification_join">
+        <di:waypoint x="1520" y="505"/>
+        <di:waypoint x="1770" y="505"/>
+        <di:waypoint x="1770" y="190"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_preparationEtPlanification_join_statutExpediee_di" bpmnElement="flow_preparationEtPlanification_join_statutExpediee">
+        <di:waypoint x="1795" y="165"/>
+        <di:waypoint x="1870" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_statutExpediee_livraisonConfirmee_di" bpmnElement="flow_statutExpediee_livraisonConfirmee">
+        <di:waypoint x="1970" y="165"/>
+        <di:waypoint x="2011" y="165"/>
+        <di:waypoint x="2011" y="505"/>
+        <di:waypoint x="2052" y="505"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_livraisonConfirmee_statutLivree_di" bpmnElement="flow_livraisonConfirmee_statutLivree">
+        <di:waypoint x="2088" y="505"/>
+        <di:waypoint x="2129" y="505"/>
+        <di:waypoint x="2129" y="165"/>
+        <di:waypoint x="2170" y="165"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="flow_statutLivree_commandeLivree_di" bpmnElement="flow_statutLivree_commandeLivree">
+        <di:waypoint x="2270" y="165"/>
+        <di:waypoint x="2352" y="165"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

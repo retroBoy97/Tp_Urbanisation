@@ -1,0 +1,40 @@
+# Camunda 7 Run configuration for LogiSphere.
+# Every value can be overridden with an environment variable (set in docker-compose.yml).
+# Demo passwords only.
+
+camunda.bpm:
+  # Account for Cockpit, Tasklist and Admin (http://localhost:8080/camunda)
+  admin-user:
+    id: ${CAMUNDA_ADMIN_USER:demo}
+    password: ${CAMUNDA_ADMIN_PASSWORD:demo}
+  filter:
+    create: All tasks
+  run:
+    cors:
+      enabled: true
+      allowed-origins: "*"
+    deployment:
+      # The BPMN files in configuration/resources are deployed at startup, only when they changed.
+      deploy-changed-only: true
+    example:
+      enabled: false
+
+# Process engine database (BD Camunda): process instances, tasks, history.
+spring.datasource:
+  url: ${CAMUNDA_DB_URL:jdbc:postgresql://pg-camunda:5432/bd_camunda}
+  driver-class-name: org.postgresql.Driver
+  username: ${CAMUNDA_DB_USER:camunda}
+  password: ${CAMUNDA_DB_PASSWORD:camunda_pwd}
+
+# Addresses called by the BPMN service tasks (HTTP connector).
+# Today they point to the services; once the ESBs are running, they point to the ESB endpoints
+# that expose the same contracts (contracts/*.yaml), and the BPMN files do not change.
+logisphere:
+  order-url: ${ORDER_URL:http://host.docker.internal:8001}
+  stock-url: ${STOCK_URL:http://host.docker.internal:8002}
+  shipment-url: ${SHIPMENT_URL:http://host.docker.internal:8003}
+  invoice-url: ${INVOICE_URL:http://host.docker.internal:8004}
+  payment-url: ${PAYMENT_URL:http://host.docker.internal:8005}
+
+spring.web.resources:
+  static-locations: NULL
