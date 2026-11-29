@@ -26,6 +26,21 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 			</http:response-validator>
 		</http:request>
 	</flow>
+	<flow name="esb-orders-financeFlow4" doc:id="c106bff5-448d-4fd3-a586-e945fe94249e" >
+		<http:listener doc:name="Listener" doc:id="9078227d-ed8f-48bf-926f-94e71682f49b" config-ref="HTTP_Listener_config" path="/commandes/{commandeId}" allowedMethods="GET">
+			<http:response statusCode="#[attributes.statusCode]" />
+		</http:listener>
+		<http:request method="GET" doc:name="Request" doc:id="4ae5c17c-53d0-4230-97fc-fc6420d8933c" config-ref="HTTP_Request_configuration" path="/commandes/{commandeId}">
+			<http:uri-params ><![CDATA[#[output application/java
+---
+{
+	commandeId : attributes.uriParams.commandeId
+}]]]></http:uri-params>
+			<http:response-validator >
+				<http:failure-status-code-validator values="999" />
+			</http:response-validator>
+		</http:request>
+	</flow>
 	<flow name="esb-orders-financeFlow" doc:id="4a59bd16-c684-407f-8c4a-b00e6bf0a755" >
 		<http:listener doc:name="Listener" doc:id="d9bb9934-e128-4591-ace4-95000d313226" config-ref="HTTP_Listener_config" path="/commandes" allowedMethods="POST">
 			<http:response statusCode="#[attributes.statusCode]" />
