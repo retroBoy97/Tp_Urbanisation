@@ -38,6 +38,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
   /commandes/{commande_id}/statut:
     patch:
       summary: Update Order Status
@@ -66,18 +69,27 @@ paths:
         '422':
           content:
             application/json:
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
               schema:
                 $ref: '#/components/schemas/Erreur'
           description: Unprocessable Entity
         '404':
           content:
             application/json:
+              example:
+                erreur: INTROUVABLE
+                message: Commande CMD-99 inconnue
               schema:
                 $ref: '#/components/schemas/Erreur'
           description: Not Found
         '409':
           content:
             application/json:
+              example:
+                erreur: TRANSITION_INVALIDE
+                message: 'RESERVEE → PAYEE interdit, statut suivant : PREPAREE'
               schema:
                 $ref: '#/components/schemas/Erreur'
           description: Conflict
@@ -103,12 +115,18 @@ paths:
         '422':
           content:
             application/json:
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
               schema:
                 $ref: '#/components/schemas/Erreur'
           description: Unprocessable Entity
         '404':
           content:
             application/json:
+              example:
+                erreur: INTROUVABLE
+                message: Commande CMD-99 inconnue
               schema:
                 $ref: '#/components/schemas/Erreur'
           description: Not Found
@@ -174,6 +192,8 @@ components:
           - 59.9
         statut:
           $ref: '#/components/schemas/Statut'
+          examples:
+          - VALIDEE
         majLe:
           type: string
           format: date-time
@@ -223,6 +243,7 @@ components:
           - DONNEES_INVALIDES
           - ADAPTATEUR_INDISPONIBLE
           - BROKER_INDISPONIBLE
+          - BASE_INDISPONIBLE
         message:
           type: string
       type: object
