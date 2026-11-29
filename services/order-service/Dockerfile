@@ -3,9 +3,9 @@ WORKDIR /app
 COPY order-service/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY common/ common/
-COPY order-service/main.py .
+COPY order-service/order_service.py .
 USER nobody
 EXPOSE 8001
 HEALTHCHECK --interval=5s --timeout=3s --retries=5 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8001"]
+CMD ["uvicorn", "order_service:app", "--host", "0.0.0.0", "--port", "8001"]
