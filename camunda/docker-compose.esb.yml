@@ -1,0 +1,16 @@
+# Override: route all of Camunda's calls through the two Mule ESBs instead of calling the
+# services directly:
+#   ESB Commandes & Finance (port 8082): OrderService, InvoiceService, PaymentService
+#   ESB Exécution           (port 8081): StockService, ShipmentService
+# The BPMN files do not change: the ESBs expose the same contracts (contracts/*.yaml).
+#   Start:  docker compose -f docker-compose.yml -f docker-compose.esb.yml up -d
+#   Back to direct calls:  docker compose up -d
+
+services:
+  camunda:
+    environment:
+      ORDER_URL: http://host.docker.internal:8082
+      INVOICE_URL: http://host.docker.internal:8082
+      PAYMENT_URL: http://host.docker.internal:8082
+      STOCK_URL: http://host.docker.internal:8081
+      SHIPMENT_URL: http://host.docker.internal:8081
