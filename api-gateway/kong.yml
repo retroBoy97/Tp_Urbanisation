@@ -1,0 +1,47 @@
+_format_version: "3.0"
+
+services:
+  - name: camunda-start
+    url: http://host.docker.internal:8080/engine-rest/process-definition/key/traitement-livraison-commande/start
+    routes:
+      - name: start-order
+        paths:
+          - /commandes
+        methods:
+          - POST
+        strip_path: true
+    plugins:
+      - name: pre-function
+        config:
+          access:
+            - |
+              local cjson = require "cjson"
+
+              local raw_body = kong.request.get_raw_body() or ""
+              local ok, parsed = pcall(cjson.decode, raw_body)
+              if not ok then
+                return kong.response.exit(422, { erreur = "DONNEES_INVALIDES", message = "JSON invalide" })
+              end
+
+              local wrapped = {
+                variables = {
+                  commande = {
+                    type = "Json",
+                    value = cjson.encode(parsed)
+                  }
+                },
+                withVariablesInReturn = true
+              }
+
+              kong.service.request.set_raw_body(cjson.encode(wrapped))
+              kong.service.request.set_header("Content-Type", "application/json")
+
+  - name: esb-orders-finance-tracking
+    url: http://host.docker.internal:8082
+    routes:
+      - name: track-order
+        paths:
+          - /commandes
+        methods:
+          - GET
+        strip_path: false

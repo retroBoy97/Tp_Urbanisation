@@ -8,6 +8,16 @@ No raw application or service is ever called directly — only Camunda and the E
 
 Interface: `API e-commerçants (commandes, suivi)` — see `README.md` → *3.3 Outils* and `Docs/Report.pdf` → Figure 6/7.
 
-Status: not yet built. Will be a Mule / Anypoint Studio project (Mule Server 4.12.2 EE), built by hand rather than imported from a spec, since the current Anypoint Studio does not support importing the project's OpenAPI 3.1 contracts.
+Status: built and tested with **Kong Gateway** (DB-less/declarative mode, Docker) — `docker-compose.yml` + `kong.yml`. Run with `docker compose up -d` (client-facing port `8000`); reload after editing `kong.yml` with `docker compose restart kong` (a plain `restart` is enough for `kong.yml` changes; changing `docker-compose.yml` env vars needs `docker compose up -d` to recreate the container).
+
+Both routes verified: tracking matches the ESB's direct response exactly; order submission was confirmed end-to-end (Camunda actually ran `validateOrder` → `checkStock` → `reserveItems` → `scheduleShipment` against the real services), and malformed JSON is rejected with a clean `422 DONNEES_INVALIDES` before reaching Camunda. The `asyncBefore` gap below is confirmed empirically, not just theoretical: the immediate response to order submission never contains `commandeId`, only visible a few seconds later via the process instance's variables.
+
+**Design choice**: a real, distinct API Gateway product (Kong), not a third Mule application, so the Gateway tier is genuinely separate from the ESB tier (different technology, different purpose — single external entry point vs. internal mediation) rather than the same tool doing the same job twice. Chose Kong over MuleSoft Flex Gateway because Flex Gateway requires registering with an Anypoint Platform account even in "local mode" — the same kind of friction hit and avoided earlier with the Camunda SaaS trial. Kong's DB-less mode needs no account, just a declarative `kong.yml`.
+
+**How the two routes work:**
+- **Tracking** (`GET /commandes/{commandeId}`): pure proxy to ESB Commandes & Finance's `getOrder` (port `8082`), no transformation.
+- **Order submission** (`POST /commandes`): Kong is a pure router and can't reshape JSON bodies on its own, so a `pre-function` Lua script (bundled free with Kong Gateway, no Enterprise license) rewrites the client's plain `{clientId, adresse, articles}` into Camunda's expected `{"variables":{"commande":{"type":"Json","value":"<escaped JSON>"}}}` before proxying to Camunda's start-process endpoint.
+
+**Known gap, not yet resolved**: Camunda's service tasks run `asyncBefore` (see `camunda/README.md`), so the start-process call returns before `validateOrder` has actually run — the response won't contain the generated `commandeId` yet. `withVariablesInReturn: true` is set in case it's already resolved by response time, but there's no guarantee. How the e-commerçant actually learns their `commandeId` for later tracking calls is an open product question, not just a build detail — worth raising with the team rather than assuming it away.
 
 Responsible: Maher

@@ -1,0 +1,27 @@
+# API Gateway: Kong in DB-less (declarative) mode.
+#   Start:  docker compose up -d
+#   Reload after editing kong.yml:  docker compose restart kong
+
+name: logisphere-gateway
+
+services:
+  kong:
+    image: kong:3.9
+    restart: unless-stopped
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+      KONG_PROXY_LISTEN: "0.0.0.0:8000"
+      KONG_ADMIN_LISTEN: "127.0.0.1:8001"
+      # cjson is otherwise blocked by Kong's Lua sandbox for pre/post-function
+      # plugins; this allows just that one module (pure data serialization,
+      # no filesystem/network access) rather than disabling the sandbox.
+      KONG_UNTRUSTED_LUA_SANDBOX_REQUIRES: cjson
+    volumes:
+      - ./kong.yml:/kong/declarative/kong.yml:ro
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 5s
+      retries: 10
