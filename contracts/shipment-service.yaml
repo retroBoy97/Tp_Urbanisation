@@ -38,6 +38,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
   /livraisons/{livraison_id}:
     get:
       summary: Track Delivery
@@ -60,12 +63,18 @@ paths:
         '422':
           content:
             application/json:
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
               schema:
                 $ref: '#/components/schemas/Erreur'
           description: Unprocessable Entity
         '404':
           content:
             application/json:
+              example:
+                erreur: INTROUVABLE
+                message: Livraison LIV-99 inconnue
               schema:
                 $ref: '#/components/schemas/Erreur'
           description: Not Found
@@ -91,18 +100,27 @@ paths:
         '422':
           content:
             application/json:
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
               schema:
                 $ref: '#/components/schemas/Erreur'
           description: Unprocessable Entity
         '404':
           content:
             application/json:
+              example:
+                erreur: INTROUVABLE
+                message: Livraison LIV-99 inconnue
               schema:
                 $ref: '#/components/schemas/Erreur'
           description: Not Found
         '502':
           content:
             application/json:
+              example:
+                erreur: BROKER_INDISPONIBLE
+                message: RabbitMQ indisponible
               schema:
                 $ref: '#/components/schemas/Erreur'
           description: Bad Gateway
@@ -119,6 +137,7 @@ components:
           - DONNEES_INVALIDES
           - ADAPTATEUR_INDISPONIBLE
           - BROKER_INDISPONIBLE
+          - BASE_INDISPONIBLE
         message:
           type: string
       type: object
