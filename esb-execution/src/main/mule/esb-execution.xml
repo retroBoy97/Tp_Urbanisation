@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="afa64bcf-61d2-4ff4-bd03-0598bd74e3b4">
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<http:request-config name="HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="bb047f9b-9e5d-46e9-a715-9a862d14ac68" >
+		<http:request-connection host="localhost" port="8002" />
+	</http:request-config>
+	<http:request-config name="HTTP_Request_configuration2" doc:name="HTTP Request configuration" doc:id="381b9cb4-9889-4944-8cde-8cbb6effe521" >
+		<http:request-connection host="localhost" port="8003" />
+	</http:request-config>
+	<flow name="esb-executionFlow4" doc:id="bfd19252-316f-4a28-b91c-5b718149e076" >
+		<http:listener doc:name="Listener" doc:id="788f1443-7f55-4536-b60a-8ce3e2aaf477" config-ref="HTTP_Listener_config" path="/livraisons/{livraisonId}/confirmation" allowedMethods="POST">
+			<http:response statusCode="#[attributes.statusCode]" />
+		</http:listener>
+		<http:request method="POST" doc:name="Request" doc:id="76ede1b3-f9ea-473a-bbaa-9f37152d9005" config-ref="HTTP_Request_configuration2" path="/livraisons/{livraisonId}/confirmation">
+			<http:uri-params ><![CDATA[#[output application/java
+---
+{
+	livraisonId : attributes.uriParams.livraisonId
+}]]]></http:uri-params>
+			<http:response-validator >
+				<http:failure-status-code-validator values="999" />
+			</http:response-validator>
+		</http:request>
+	</flow>
+	<flow name="esb-executionFlow3" doc:id="f8f24fae-17d2-4e7b-b600-cc3bee5266f0" >
+		<http:listener doc:name="Listener" doc:id="4aac082f-18e9-45ed-98e3-a11661aabdb7" config-ref="HTTP_Listener_config" path="/livraisons/{livraisonId}" allowedMethods="GET">
+			<http:response statusCode="#[attributes.StatusCode]" />
+		</http:listener>
+		<http:request method="GET" doc:name="Request" doc:id="eac44f77-b1cf-4084-b993-a90e4859d76f" config-ref="HTTP_Request_configuration2" path="/livraisons/{livraisonId}">
+			<http:uri-params ><![CDATA[#[output application/java
+---
+{
+	livraisonId : attributes.uriParams.livraisonId
+}]]]></http:uri-params>
+			<http:response-validator >
+				<http:failure-status-code-validator values="999" />
+			</http:response-validator>
+		</http:request>
+	</flow>
+	<flow name="esb-executionFlow2" doc:id="f8ce9fd9-ccbb-4152-bfb5-65f8beb5c93b" >
+		<http:listener doc:name="Listener" doc:id="89aad18b-e626-43cb-ac68-afdc15ef7399" config-ref="HTTP_Listener_config" path="/livraisons" allowedMethods="POST">
+			<http:response statusCode="#[attributes.statusCode]" />
+		</http:listener>
+		<http:request method="POST" doc:name="Request" doc:id="b54e0f41-c493-4a80-873d-6fb7002081de" config-ref="HTTP_Request_configuration2" path="/livraisons">
+			<http:response-validator >
+				<http:failure-status-code-validator values="999" />
+			</http:response-validator>
+		</http:request>
+	</flow>
+	<flow name="esb-executionFlow1" doc:id="f3aa9658-07de-4185-9b1d-c4a8030ce5f1" >
+		<http:listener doc:name="Listener" doc:id="1136ca77-d626-429d-826e-0d18a5a7614f" config-ref="HTTP_Listener_config" path="/stock/reservations" allowedMethods="POST">
+			<http:response statusCode="#[attributes.statusCode]" />
+		</http:listener>
+		<http:request method="POST" doc:name="Request" doc:id="d7aca9f4-813e-48ad-b627-3229e32402eb" config-ref="HTTP_Request_configuration" path="/stock/reservations">
+			<http:response-validator >
+				<http:failure-status-code-validator values="999" />
+			</http:response-validator>
+		</http:request>
+	</flow>
+	<flow name="esb-executionFlow" doc:id="50867da1-c31f-413e-8fc2-3387ab9b8dc2">
+    	<http:listener doc:name="Listener" doc:id="fa9f217e-dc5a-400c-b955-7526ef3af09a" config-ref="HTTP_Listener_config" path="/stock/verification" allowedMethods="POST" >
+			<http:response statusCode="#[attributes.statusCode]" />
+		</http:listener>
+    	<http:request method="POST" doc:name="Request" doc:id="8b4953dc-b63e-4f75-a305-e41259eed544" config-ref="HTTP_Request_configuration" path="/stock/verification">
+			<http:response-validator >
+				<http:failure-status-code-validator values="999"/>
+			</http:response-validator>
+		</http:request>
+	</flow>
+</mule>
