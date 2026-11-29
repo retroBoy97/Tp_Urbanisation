@@ -4,7 +4,7 @@
 
 | Role in the script | In the target architecture |
 |---|---|
-| Merchant: starts Process 1 (`POST /engine-rest/process-definition/key/traitement-livraison-commande/start`) | The API Gateway |
+| Merchant: sends the order. With `--via-gateway`, to the API Gateway (`POST :8000/commandes`, plain order JSON), as in the target architecture; otherwise straight to Camunda (`POST /engine-rest/process-definition/key/traitement-livraison-commande/start`) | The merchant, through the API Gateway (Kong, Maher) |
 | Warehouse: completes the user task *Préparer le colis* | The warehouse manager, in Tasklist |
 | Driver: confirms the delivery (`POST /livraisons/{livraisonId}/confirmation` on ShipmentService) | The driver app |
 | **[TEMPORARY]** forwards `LivraisonConfirmee` to Camunda (`POST /engine-rest/message`, `all: true`) | ESB Exécution, reading the RabbitMQ queue (Maher) |
@@ -35,8 +35,9 @@ python camunda/run_scenario.py --errors   # also the two refusal paths of Proces
 | `--no-forward` | Does not forward `LivraisonConfirmee`; waits for ESB Exécution to do it |
 | `--no-finance-events` | Does not send the Finance events; waits for the Finance side |
 | `--pause-before-invoice` | Pauses before invoicing so a service can be stopped; incidents are then reported and the script waits for Retry in Cockpit |
+| `--via-gateway` | Sends every order to the API Gateway (`api-gateway/`: `docker compose up -d`) instead of Camunda. The Gateway's answer does not contain the order number yet (it is assigned by *Valider la commande*, which runs just after), so the script finds the new Process 1 instance in Camunda. Run one scenario at a time in this mode |
 
-Addresses default to `localhost` and can be changed with `CAMUNDA_URL`, `ORDER_URL` and `SHIPMENT_URL`. Exit code `0` means every step succeeded.
+Addresses default to `localhost` and can be changed with `CAMUNDA_URL`, `ORDER_URL`, `SHIPMENT_URL` and `GATEWAY_URL` (default `http://localhost:8000`). Exit code `0` means every step succeeded.
 
 To route all of Camunda's calls through the two Mule ESBs (ESB Commandes & Finance on port 8082, ESB Exécution on port 8081) instead of calling the services directly, start Camunda with the override file:
 
