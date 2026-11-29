@@ -1,0 +1,150 @@
+openapi: 3.1.0
+info:
+  title: StockService
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      summary: Health
+      description: Check that the service is running.
+      operationId: health
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /stock/verification:
+    post:
+      summary: Check Stock
+      description: Check whether an order's products are available, without reserving them.
+      operationId: checkStock
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationStock'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResultatVerification'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+  /stock/reservations:
+    post:
+      summary: Reserve Items
+      description: Set an order's products aside and decrease the available stock.
+      operationId: reserveItems
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReservationStock'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReservationStock'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+components:
+  schemas:
+    ArticleQuantite:
+      properties:
+        sku:
+          type: string
+          pattern: ^SKU-[A-Z0-9-]+$
+          examples:
+          - SKU-ECOUTEURS
+        quantite:
+          type: integer
+          exclusiveMinimum: 0.0
+      type: object
+      required:
+      - sku
+      - quantite
+      title: ArticleQuantite
+      description: 'A product and a quantity, without price.
+
+        This is all the warehouse cares about.'
+    Erreur:
+      properties:
+        erreur:
+          type: string
+          enum:
+          - INTROUVABLE
+          - STOCK_INSUFFISANT
+          - TRANSITION_INVALIDE
+          - DONNEES_INVALIDES
+          - ADAPTATEUR_INDISPONIBLE
+          - BROKER_INDISPONIBLE
+        message:
+          type: string
+      type: object
+      required:
+      - erreur
+      - message
+      title: Erreur
+      description: 'The single error format returned by every service:
+
+        a code machines can test, and a message people can read.'
+    ReservationStock:
+      properties:
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        articles:
+          items:
+            $ref: '#/components/schemas/ArticleQuantite'
+          type: array
+          minItems: 1
+      type: object
+      required:
+      - commandeId
+      - articles
+      title: ReservationStock
+      description: 'The products of an order, sent to the warehouse.
+
+        Used both to check availability and to set the products aside.'
+    ResultatVerification:
+      properties:
+        disponible:
+          type: boolean
+        manquants:
+          items:
+            type: string
+            pattern: ^SKU-[A-Z0-9-]+$
+            examples:
+            - SKU-ECOUTEURS
+          type: array
+      type: object
+      required:
+      - disponible
+      - manquants
+      title: ResultatVerification
+      description: 'Answer to a stock check: available or not,
+
+        and which products are missing.'
