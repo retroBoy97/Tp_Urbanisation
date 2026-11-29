@@ -1,0 +1,250 @@
+openapi: 3.1.0
+info:
+  title: OrderService
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      summary: Health
+      description: Check that the service is running.
+      operationId: health
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /commandes:
+    post:
+      summary: Validate Order
+      description: Check a new order and store it with its lines (status VALIDEE).
+      operationId: validateOrder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreationCommande'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Commande'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+  /commandes/{commande_id}/statut:
+    patch:
+      summary: Update Order Status
+      description: Move an order to its next status in the cycle.
+      operationId: updateOrderStatus
+      parameters:
+      - name: commande_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Commande Id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangementStatut'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Commande'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+          description: Unprocessable Entity
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+          description: Not Found
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+          description: Conflict
+  /commandes/{commande_id}:
+    get:
+      summary: Get Order
+      description: Return an order and its current status (used by the Gateway for tracking).
+      operationId: getOrder
+      parameters:
+      - name: commande_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Commande Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Commande'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+          description: Unprocessable Entity
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+          description: Not Found
+components:
+  schemas:
+    Article:
+      properties:
+        sku:
+          type: string
+          pattern: ^SKU-[A-Z0-9-]+$
+          examples:
+          - SKU-ECOUTEURS
+        quantite:
+          type: integer
+          exclusiveMinimum: 0.0
+        prixUnitaire:
+          type: number
+          exclusiveMinimum: 0.0
+          examples:
+          - 59.9
+      type: object
+      required:
+      - sku
+      - quantite
+      - prixUnitaire
+      title: Article
+      description: 'One line of an order: a product and quantity, plus its unit price.
+
+        The price is needed later to compute the invoice.'
+    ChangementStatut:
+      properties:
+        statut:
+          $ref: '#/components/schemas/Statut'
+      type: object
+      required:
+      - statut
+      title: ChangementStatut
+      description: Request to move an order to its next status.
+    Commande:
+      properties:
+        clientId:
+          type: string
+          pattern: ^SHOP-\d+$
+          examples:
+          - SHOP-12
+        adresse:
+          type: string
+          minLength: 1
+        articles:
+          items:
+            $ref: '#/components/schemas/Article'
+          type: array
+          minItems: 1
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        montantTotal:
+          type: number
+          exclusiveMinimum: 0.0
+          examples:
+          - 59.9
+        statut:
+          $ref: '#/components/schemas/Statut'
+        majLe:
+          type: string
+          format: date-time
+      type: object
+      required:
+      - clientId
+      - adresse
+      - articles
+      - commandeId
+      - montantTotal
+      - statut
+      - majLe
+      title: Commande
+      description: 'An order as stored by OrderService: the original request
+
+        plus its ID, total amount, current status and last update.'
+    CreationCommande:
+      properties:
+        clientId:
+          type: string
+          pattern: ^SHOP-\d+$
+          examples:
+          - SHOP-12
+        adresse:
+          type: string
+          minLength: 1
+        articles:
+          items:
+            $ref: '#/components/schemas/Article'
+          type: array
+          minItems: 1
+      type: object
+      required:
+      - clientId
+      - adresse
+      - articles
+      title: CreationCommande
+      description: What a merchant sends to place a new order.
+    Erreur:
+      properties:
+        erreur:
+          type: string
+          enum:
+          - INTROUVABLE
+          - STOCK_INSUFFISANT
+          - TRANSITION_INVALIDE
+          - DONNEES_INVALIDES
+          - ADAPTATEUR_INDISPONIBLE
+          - BROKER_INDISPONIBLE
+        message:
+          type: string
+      type: object
+      required:
+      - erreur
+      - message
+      title: Erreur
+      description: 'The single error format returned by every service:
+
+        a code machines can test, and a message people can read.'
+    Statut:
+      type: string
+      enum:
+      - RECUE
+      - VALIDEE
+      - RESERVEE
+      - PREPAREE
+      - EXPEDIEE
+      - LIVREE
+      - FACTUREE
+      - PAYEE
+      title: Statut
+      description: 'The life cycle of an order, from reception to payment.
+
+        An order can only move forward one step at a time.'
