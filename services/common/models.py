@@ -100,7 +100,7 @@ class Commande(CreationCommande):
     """
     commandeId: CommandeId
     montantTotal: Montant
-    statut: Statut
+    statut: Statut = Field(examples=["VALIDEE"])
     majLe: datetime
 
 
@@ -203,5 +203,6 @@ class Erreur(BaseModel):
     a code machines can test, and a message people can read.
     """
     erreur: Literal["INTROUVABLE", "STOCK_INSUFFISANT", "TRANSITION_INVALIDE",
-                    "DONNEES_INVALIDES", "ADAPTATEUR_INDISPONIBLE", "BROKER_INDISPONIBLE"]
+                    "DONNEES_INVALIDES", "ADAPTATEUR_INDISPONIBLE", "BROKER_INDISPONIBLE",
+                    "BASE_INDISPONIBLE"]
     message: str
