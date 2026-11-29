@@ -37,6 +37,21 @@ done
 
 The `logisphere-local` project uses its own volumes. `docker compose down` stops it and keeps those volumes.
 
+### Azure staging
+
+Use the Azure CLI subscription containing `rg-logisphere-staging`. Set `AZURE_STAGING_SUBSCRIPTION` if your active subscription is different.
+
+```bash
+./scripts/azure-staging-resume.sh
+./scripts/azure-staging-pause.sh
+```
+
+The resume command prints the shared HTTPS URL. Sign in with the staging credentials, then use `demo` / `demo` in Camunda. In Yaak, import the staging collection, select **Azure Staging**, and set `LOGISPHERE_STAGING_PASSWORD` to the team password. The import file contains the staging URLs and request chains. Share the password separately.
+
+The [Caddy configuration](deployment/azure/Caddyfile) routes the workflow and Camunda UI to services listening on the VM's loopback address. The Caddy service keeps the hashed credentials in `/etc/caddy/logisphere-auth.caddy`, and the VM's Compose `.env` sets `CAMUNDA_FORWARD_HEADERS_STRATEGY=framework` so Camunda generates HTTPS redirects. Azure allows public traffic to Caddy on ports `80` and `443`. The SSH rule allows the operator's public IP.
+
+The pause script deallocates the VM and preserves the disk. The shared URL works again when the services boot. For SSH tunnel access, run the resume script with `--tunnel` and clear the **Azure Staging** selection in Yaak to use the local URLs.
+
 ## 2. Repository structure
 
 ```
