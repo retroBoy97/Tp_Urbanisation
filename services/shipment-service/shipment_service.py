@@ -2,18 +2,17 @@
 import os
 
 import pika
-from psycopg.rows import namedtuple_row
-from psycopg_pool import ConnectionPool
 
-from common.models import Erreur, Livraison, LivraisonConfirmee, PlanificationExpedition
-from common.service import ApiError, create_app
+from common.database import create_pool
+from common.models import Livraison, LivraisonConfirmee, PlanificationExpedition
+from common.service import ApiError, create_app, error_doc
 
 app = create_app("ShipmentService")
-pool = ConnectionPool(os.environ["DATABASE_URL"], kwargs={"row_factory": namedtuple_row})
+pool = create_pool(app)
 RABBITMQ_URL = os.environ.get("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
 EXCHANGE, ROUTING_KEY = "logisphere.events", "livraison.confirmee"
 
-NOT_FOUND = {404: {"model": Erreur}}
+NOT_FOUND = {404: error_doc("INTROUVABLE", "Livraison LIV-99 inconnue")}
 COLUMNS = "livraison_id, commande_id, adresse, statut, date_prevue, date_livraison"
 
 
@@ -99,7 +98,7 @@ def track_delivery(livraison_id: str) -> Livraison:
 
 
 @app.post("/livraisons/{livraison_id}/confirmation", operation_id="confirmDelivery",
-          responses={**NOT_FOUND, 502: {"model": Erreur}})
+          responses={**NOT_FOUND, 502: error_doc("BROKER_INDISPONIBLE", "RabbitMQ indisponible")})
 def confirm_delivery(livraison_id: str) -> LivraisonConfirmee:
     """Mark a delivery as delivered and publish the LivraisonConfirmee event.
 
