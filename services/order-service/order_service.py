@@ -1,16 +1,12 @@
 """OrderService: receives, validates and tracks orders. Owns BD Ventes."""
-import os
-
-from psycopg.rows import namedtuple_row
-from psycopg_pool import ConnectionPool
-
-from common.models import Article, ChangementStatut, Commande, CreationCommande, Erreur, Statut
-from common.service import ApiError, create_app
+from common.database import create_pool
+from common.models import Article, ChangementStatut, Commande, CreationCommande, Statut
+from common.service import ApiError, create_app, error_doc
 
 app = create_app("OrderService")
-pool = ConnectionPool(os.environ["DATABASE_URL"], kwargs={"row_factory": namedtuple_row})
+pool = create_pool(app)
 
-NOT_FOUND = {404: {"model": Erreur}}
+NOT_FOUND = {404: error_doc("INTROUVABLE", "Commande CMD-99 inconnue")}
 
 
 def read_order(conn, commande_id: str) -> Commande:
@@ -73,7 +69,7 @@ def validate_order(demande: CreationCommande) -> Commande:
 
 
 @app.patch("/commandes/{commande_id}/statut", operation_id="updateOrderStatus",
-           responses={**NOT_FOUND, 409: {"model": Erreur}})
+           responses={**NOT_FOUND, 409: error_doc("TRANSITION_INVALIDE", "RESERVEE → PAYEE interdit, statut suivant : PREPAREE")})
 def update_order_status(commande_id: str, changement: ChangementStatut) -> Commande:
     """Move an order to its next status in the cycle.
 
