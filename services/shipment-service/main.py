@@ -50,7 +50,7 @@ def publish(event: LivraisonConfirmee) -> None:
             ch.confirm_delivery()
             ch.basic_publish(EXCHANGE, ROUTING_KEY, event.model_dump_json(), mandatory=True,
                              properties=pika.BasicProperties(content_type="application/json", delivery_mode=2))
-    except pika.exceptions.AMQPError as e:
+    except (pika.exceptions.AMQPError, OSError) as e:
         raise ApiError(502, "BROKER_INDISPONIBLE", f"RabbitMQ indisponible : {e!r}")
 
 
