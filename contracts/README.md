@@ -115,7 +115,6 @@ Same endpoints and messages as InvoiceService and PaymentService:
 
 | Variable | Used by | Example |
 |---|---|---|
-| `PORT` | All services | `8001` |
 | `DATABASE_URL` | OrderService, StockService, ShipmentService | `postgresql://order_user:***@pg-ventes:5432/bd_ventes` |
 | `RABBITMQ_URL` | ShipmentService | `amqp://guest:guest@rabbitmq:5672/` |
 | `FINANCE_ADAPTER_URL` | InvoiceService, PaymentService | `http://finance-adapter:8090` |
