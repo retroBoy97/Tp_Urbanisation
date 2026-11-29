@@ -3,7 +3,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 ClientId = Annotated[str, Field(pattern=r"^SHOP-\d+$", examples=["SHOP-12"])]
 CommandeId = Annotated[str, Field(pattern=r"^CMD-\d+$", examples=["CMD-824"])]
@@ -11,6 +11,24 @@ LivraisonId = Annotated[str, Field(pattern=r"^LIV-\d+$", examples=["LIV-412"])]
 FactureId = Annotated[str, Field(pattern=r"^FAC-\d+$", examples=["FAC-031"])]
 Sku = Annotated[str, Field(pattern=r"^SKU-[A-Z0-9-]+$", examples=["SKU-TSHIRT"])]
 Montant = Annotated[float, Field(gt=0, examples=[59.90])]
+
+
+def sans_doublons(articles: list) -> list:
+    """Reject a product list where the same SKU appears twice.
+
+    Args:
+        articles (list): the products of a message
+
+    Returns:
+        list: the same list, unchanged
+
+    Raises:
+        ValueError: if a SKU appears more than once
+    """
+    skus = [a.sku for a in articles]
+    if len(skus) != len(set(skus)):
+        raise ValueError("un même article apparaît deux fois")
+    return articles
 
 
 class Statut(str, Enum):
@@ -28,6 +46,11 @@ class Statut(str, Enum):
     PAYEE = "PAYEE"
 
     def suivant(self) -> "Statut | None":
+        """Give the status that comes right after this one.
+
+        Returns:
+            Statut | None: the next status, or None if this is the last one (PAYEE)
+        """
         cycle = list(Statut)
         i = cycle.index(self)
         return cycle[i + 1] if i + 1 < len(cycle) else None
@@ -67,7 +90,7 @@ class CreationCommande(BaseModel):
     """
     clientId: ClientId
     adresse: str = Field(min_length=1)
-    articles: list[Article] = Field(min_length=1)
+    articles: Annotated[list[Article], Field(min_length=1), AfterValidator(sans_doublons)]
 
 
 class Commande(CreationCommande):
@@ -104,7 +127,7 @@ class ReservationStock(BaseModel):
     Used both to check availability and to set the products aside.
     """
     commandeId: CommandeId
-    articles: list[ArticleQuantite] = Field(min_length=1)
+    articles: Annotated[list[ArticleQuantite], Field(min_length=1), AfterValidator(sans_doublons)]
 
 
 # --- ShipmentService ---
@@ -180,5 +203,5 @@ class Erreur(BaseModel):
     a code machines can test, and a message people can read.
     """
     erreur: Literal["INTROUVABLE", "STOCK_INSUFFISANT", "TRANSITION_INVALIDE",
-                    "DONNEES_INVALIDES", "ADAPTATEUR_INDISPONIBLE"]
+                    "DONNEES_INVALIDES", "ADAPTATEUR_INDISPONIBLE", "BROKER_INDISPONIBLE"]
     message: str
