@@ -1,0 +1,220 @@
+openapi: 3.1.0
+info:
+  title: ShipmentService
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      summary: Health
+      description: Check that the service is running.
+      operationId: health
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /livraisons:
+    post:
+      summary: Schedule Shipment
+      description: Plan the delivery of an order for the next day.
+      operationId: scheduleShipment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanificationExpedition'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Livraison'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+  /livraisons/{livraison_id}:
+    get:
+      summary: Track Delivery
+      description: Return a delivery and its current state.
+      operationId: trackDelivery
+      parameters:
+      - name: livraison_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Livraison Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Livraison'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+          description: Unprocessable Entity
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+          description: Not Found
+  /livraisons/{livraison_id}/confirmation:
+    post:
+      summary: Confirm Delivery
+      description: Mark a delivery as delivered and publish the LivraisonConfirmee event.
+      operationId: confirmDelivery
+      parameters:
+      - name: livraison_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Livraison Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivraisonConfirmee'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+          description: Unprocessable Entity
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+          description: Not Found
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+          description: Bad Gateway
+components:
+  schemas:
+    Erreur:
+      properties:
+        erreur:
+          type: string
+          enum:
+          - INTROUVABLE
+          - STOCK_INSUFFISANT
+          - TRANSITION_INVALIDE
+          - DONNEES_INVALIDES
+          - ADAPTATEUR_INDISPONIBLE
+          - BROKER_INDISPONIBLE
+        message:
+          type: string
+      type: object
+      required:
+      - erreur
+      - message
+      title: Erreur
+      description: 'The single error format returned by every service:
+
+        a code machines can test, and a message people can read.'
+    Livraison:
+      properties:
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        adresse:
+          type: string
+          minLength: 1
+        livraisonId:
+          type: string
+          pattern: ^LIV-\d+$
+          examples:
+          - LIV-412
+        statut:
+          $ref: '#/components/schemas/StatutLivraison'
+        datePrevue:
+          type: string
+          format: date-time
+        dateLivraison:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+      type: object
+      required:
+      - commandeId
+      - adresse
+      - livraisonId
+      - statut
+      - datePrevue
+      title: Livraison
+      description: 'A delivery as tracked by ShipmentService:
+
+        when it is planned and, once done, when it was delivered.'
+    LivraisonConfirmee:
+      properties:
+        type:
+          type: string
+          const: LivraisonConfirmee
+          default: LivraisonConfirmee
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        livraisonId:
+          type: string
+          pattern: ^LIV-\d+$
+          examples:
+          - LIV-412
+        dateLivraison:
+          type: string
+          format: date-time
+      type: object
+      required:
+      - commandeId
+      - livraisonId
+      - dateLivraison
+      title: LivraisonConfirmee
+      description: 'Event published when a package is delivered.
+
+        Camunda listens for it to start invoicing.'
+    PlanificationExpedition:
+      properties:
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        adresse:
+          type: string
+          minLength: 1
+      type: object
+      required:
+      - commandeId
+      - adresse
+      title: PlanificationExpedition
+      description: Asks to plan the delivery of an order to an address.
+    StatutLivraison:
+      type: string
+      enum:
+      - PLANIFIEE
+      - LIVREE
+      title: StatutLivraison
+      description: 'State of a delivery: planned, then delivered.
+
+        Kept separate from the order''s own status.'
