@@ -26,6 +26,7 @@ Tp_Lilia/
 │   ├── finance-adapter.yaml       Interface expected from the Finance adapter
 │   └── livraison-confirmee.json   JSON Schema of the delivery event
 └── services/                      Implementation of the five business services
+    ├── README.md                  Usage guide: run, endpoints, call order, configuration
     ├── docker-compose.yml         Runs the services, databases and broker
     ├── export_contracts.py        Generates the contracts from the code
     ├── demo_flow.py               End-to-end scenario, from order to payment
