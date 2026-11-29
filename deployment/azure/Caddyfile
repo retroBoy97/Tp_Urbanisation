@@ -1,0 +1,70 @@
+(logisphere_backend) {
+	reverse_proxy {args[0]} {
+		header_up -Authorization
+		header_up -Forwarded
+		header_up -X-Forwarded-Port
+		header_up -X-Forwarded-Prefix
+		header_up -X-Forwarded-Ssl
+	}
+}
+
+logisphere-staging.francecentral.cloudapp.azure.com {
+	basic_auth {
+		import /etc/caddy/logisphere-auth.caddy
+	}
+
+	@submit {
+		method POST
+		path /commandes
+	}
+	handle @submit {
+		import logisphere_backend 127.0.0.1:8000
+	}
+
+	@camunda_ui path /camunda /camunda/*
+	handle @camunda_ui {
+		import logisphere_backend 127.0.0.1:8080
+	}
+
+	@camunda_reads {
+		method GET
+		path /engine-rest/engine /engine-rest/execution /engine-rest/task /engine-rest/process-instance /engine-rest/process-instance/*/variables /engine-rest/history/activity-instance
+	}
+	handle @camunda_reads {
+		import logisphere_backend 127.0.0.1:8080
+	}
+
+	@camunda_writes {
+		method POST
+		path /engine-rest/message /engine-rest/task/*/complete
+	}
+	handle @camunda_writes {
+		import logisphere_backend 127.0.0.1:8080
+	}
+
+	@order_status {
+		method GET
+		path /order-api/commandes/*
+	}
+	handle @order_status {
+		uri strip_prefix /order-api
+		import logisphere_backend 127.0.0.1:8001
+	}
+
+	@delivery {
+		method POST
+		path /shipment-api/livraisons/*/confirmation
+	}
+	handle @delivery {
+		uri strip_prefix /shipment-api
+		import logisphere_backend 127.0.0.1:8003
+	}
+
+	handle / {
+		redir /camunda/app/cockpit/ 302
+	}
+
+	handle {
+		respond 404
+	}
+}
