@@ -1,0 +1,117 @@
+openapi: 3.1.0
+info:
+  title: InvoiceService
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      summary: Health
+      description: Check that the service is running.
+      operationId: health
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /factures:
+    post:
+      summary: Generate Invoice
+      description: Create the invoice of a delivered order.
+      operationId: generateInvoice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeFacture'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FactureGeneree'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+        '502':
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+components:
+  schemas:
+    DemandeFacture:
+      properties:
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        montant:
+          type: number
+          exclusiveMinimum: 0.0
+          examples:
+          - 59.9
+      type: object
+      required:
+      - commandeId
+      - montant
+      title: DemandeFacture
+      description: Asks to invoice a delivered order for a given amount.
+    Erreur:
+      properties:
+        erreur:
+          type: string
+          enum:
+          - INTROUVABLE
+          - STOCK_INSUFFISANT
+          - TRANSITION_INVALIDE
+          - DONNEES_INVALIDES
+          - ADAPTATEUR_INDISPONIBLE
+          - BROKER_INDISPONIBLE
+        message:
+          type: string
+      type: object
+      required:
+      - erreur
+      - message
+      title: Erreur
+      description: 'The single error format returned by every service:
+
+        a code machines can test, and a message people can read.'
+    FactureGeneree:
+      properties:
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        montant:
+          type: number
+          exclusiveMinimum: 0.0
+          examples:
+          - 59.9
+        type:
+          type: string
+          const: FactureGeneree
+          default: FactureGeneree
+        factureId:
+          type: string
+          pattern: ^FAC-\d+$
+          examples:
+          - FAC-031
+      type: object
+      required:
+      - commandeId
+      - montant
+      - factureId
+      title: FactureGeneree
+      description: 'Confirms the invoice was created in the accounting system,
+
+        with the invoice number it was given.'
