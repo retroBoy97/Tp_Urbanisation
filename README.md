@@ -20,6 +20,12 @@ The architecture work (baseline, target, business processes, application and dat
 Tp_Lilia/
 ├── README.md
 ├── Docs/                          Project report and task assignment
+├── camunda/                       Orchestration of the two processes (Camunda 7 Run)
+│   ├── README.md                  Run, process steps, event correlation, configuration
+│   ├── bpmn/                      Process 1 and Process 2 in BPMN, deployed at startup
+│   ├── Dockerfile                 Camunda image built from the official download
+│   ├── default.yml                Camunda configuration (database, service addresses)
+│   └── docker-compose.yml         Runs Camunda and its database (BD Camunda)
 ├── contracts/                     Interface definitions of the services
 │   ├── README.md                  Conventions, identifiers, status cycle, messages, errors
 │   ├── *-service.yaml             OpenAPI description of each service
@@ -131,3 +137,41 @@ Some elements exist only so the services can be tested before the rest of the ar
 | Direct calls to the services' ports | Calls routed through the API Gateway and the two Mule ESBs | Maher |
 | RabbitMQ container in `docker-compose.yml`, default broker configuration | The broker chosen and configured for the event bus | Maher |
 | Single-machine `docker-compose.yml` | Deployment of the services, ESBs, Camunda, broker and databases on separate machines | Yassine |
+
+## 4. Step 2 – Process orchestration (Camunda)
+
+### 4.1 Goal
+
+This step models the two target processes in BPMN and executes them on a real orchestration server, **Camunda 7.24 Run**. Camunda calls the operations of the services in the order of each process, hands the parcel preparation to the warehouse in Tasklist, and reacts to the business events: *Livraison confirmée* starts invoicing, and the accountant's actions in the existing accounting application complete it. Full guide: [`camunda/README.md`](camunda/README.md).
+
+### 4.2 The two processes
+
+| Process | BPMN key | Started by | Ends with the order in status |
+|---|---|---|---|
+| Order fulfilment and delivery | `traitement-livraison-commande` | The API Gateway, through Camunda's REST API | `LIVREE` |
+| Invoicing and payment | `facturation-paiement` | The `LivraisonConfirmee` message | `PAYEE` |
+
+- **Parallel gateway**: in Process 1, the warehouse prepares the parcel while the delivery is planned; the order is marked `EXPEDIEE` once both are done.
+- **Message event**: Process 1 waits for `LivraisonConfirmee`; the same message, correlated with the `commandeId` as business key, starts Process 2.
+- **Manual task**: *Préparer le colis* (group `entrepot`), completed in Tasklist.
+- **Finance keeps its tools**: in Process 2, Camunda waits for `FactureValidee` and `PaiementEnregistre`, sent when the accountant validates the invoice and enters the payment in the existing accounting application (report, section 4.4).
+
+### 4.3 Running it
+
+```bash
+cd services && docker compose up -d --build     # the services, databases and broker
+cd ../camunda && docker compose up -d --build   # Camunda and BD Camunda
+```
+
+Cockpit and Tasklist: http://localhost:8080/camunda (`demo` / `demo`).
+
+### 4.4 Integration with the other components
+
+| Component | What it does with Camunda | Responsible |
+|---|---|---|
+| API Gateway | Starts Process 1 (`POST /engine-rest/process-definition/key/traitement-livraison-commande/start`) | Maher |
+| ESB Exécution | Forwards `LivraisonConfirmee` from the broker to Camunda (`POST /engine-rest/message`) | Maher |
+| ESBs | Expose the operations called by the processes; Camunda is pointed at them with `ORDER_URL`, `STOCK_URL`… | Maher |
+| Finance adapter | Places the invoices in the accounting application; sends `FactureValidee` and `PaiementEnregistre` to Camunda through ESB Commandes & Finance | Saidi |
+| PaymentService | Reports the payments entered in the accounting application | Services owner |
+| Deployment | Runs Camunda on its own machine and sets the addresses of the other machines | Yassine |
