@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core"
-	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
-	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
-http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+<mule xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:amqp="http://www.mulesoft.org/schema/mule/amqp"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/amqp http://www.mulesoft.org/schema/mule/amqp/current/mule-amqp.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
 	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="afa64bcf-61d2-4ff4-bd03-0598bd74e3b4">
 		<http:listener-connection host="0.0.0.0" port="8081" />
 	</http:listener-config>
@@ -12,6 +14,12 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 	</http:request-config>
 	<http:request-config name="HTTP_Request_configuration2" doc:name="HTTP Request configuration" doc:id="381b9cb4-9889-4944-8cde-8cbb6effe521" >
 		<http:request-connection host="localhost" port="8003" />
+	</http:request-config>
+	<amqp:config name="AMQP_Config" doc:name="AMQP Config" doc:id="5120dcb5-2d25-4f8e-b702-baeed86e4f89" >
+		<amqp:connection port="5672" password="guest" host="localhost" username="guest"/>
+	</amqp:config>
+	<http:request-config name="HTTP_Request_configuration1" doc:name="HTTP Request configuration" doc:id="afcd7a86-7be9-47b3-9f81-7122bb0b6aab" >
+		<http:request-connection host="localhost" port="8080" />
 	</http:request-config>
 	<flow name="esb-executionFlow4" doc:id="bfd19252-316f-4a28-b91c-5b718149e076" >
 		<http:listener doc:name="Listener" doc:id="788f1443-7f55-4536-b60a-8ce3e2aaf477" config-ref="HTTP_Listener_config" path="/livraisons/{livraisonId}/confirmation" allowedMethods="POST">
@@ -62,6 +70,29 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 				<http:failure-status-code-validator values="999" />
 			</http:response-validator>
 		</http:request>
+	</flow>
+	<flow name="esb-executionFlow5" doc:id="13a27bd6-11a6-4a14-b12a-9ebccd519a50" >
+		<amqp:listener doc:name="Listener" doc:id="fc1115d0-b141-4676-9925-5d65a7566d2c" config-ref="AMQP_Config" queueName="livraison.confirmee" ackMode="MANUAL"/>
+		<set-variable value="#[attributes.ackId]" doc:name="Set Variable" doc:id="a12d36d8-cf97-4ce9-bc7e-9e00701eb7bf" variableName="ackId"/>
+		<ee:transform doc:name="Transform Message" doc:id="b8b7008f-4d40-45da-afbe-7be7edd1a553" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+    messageName: "LivraisonConfirmee",
+    businessKey: payload.commandeId,
+    all: true,
+    processVariables: {
+        commandeId: { value: payload.commandeId },
+        livraisonId: { value: payload.livraisonId },
+        dateLivraison: { value: payload.dateLivraison }
+    }
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<http:request method="POST" doc:name="Request" doc:id="ca50d6d6-a3ee-4804-9596-aad8b473e688" config-ref="HTTP_Request_configuration1" path="/engine-rest/message"/>
+		<amqp:ack doc:name="Ack" doc:id="477632a6-9148-42d4-98b1-7d37ca0a22a0" ackId="#[vars.ackId]"/>
 	</flow>
 	<flow name="esb-executionFlow" doc:id="50867da1-c31f-413e-8fc2-3387ab9b8dc2">
     	<http:listener doc:name="Listener" doc:id="fa9f217e-dc5a-400c-b955-7526ef3af09a" config-ref="HTTP_Listener_config" path="/stock/verification" allowedMethods="POST" >
