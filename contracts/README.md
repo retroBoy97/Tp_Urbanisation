@@ -20,7 +20,7 @@ The formal definitions are the OpenAPI files (`*.yaml`) and the JSON Schema (`li
 | Commande | `CMD-824` | OrderService |
 | Livraison | `LIV-412` | ShipmentService |
 | Facture | `FAC-031` | Finance adapter |
-| Article | `SKU-TSHIRT` | Existing data |
+| Article | `SKU-ECOUTEURS` | Existing data |
 | Paiement | `referencePaiement` (e.g. `VIR-2026-0042`) | E-commerçant |
 
 ## Order status cycle
@@ -88,7 +88,7 @@ Every service exposes `GET /health` → `{"status": "ok"}`.
 ## Errors
 
 ```json
-{"erreur": "STOCK_INSUFFISANT", "message": "SKU-TSHIRT : 2 demandés, 0 disponibles"}
+{"erreur": "STOCK_INSUFFISANT", "message": "Stock insuffisant : SKU-ECRAN-27"}
 ```
 
 | HTTP | `erreur` | Cause |
