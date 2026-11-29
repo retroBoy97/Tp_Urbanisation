@@ -10,6 +10,7 @@ The formal definitions are the OpenAPI files (`*.yaml`) and the JSON Schema (`li
 - Dates: ISO 8601, UTC (`2026-11-15T10:29:00Z`)
 - Amounts: decimal, TND (`59.90`)
 - Every message carries `commandeId`.
+- A product appears at most once in an `articles` list.
 
 ## Identifiers
 
@@ -47,6 +48,7 @@ Every service exposes `GET /health` → `{"status": "ok"}`.
 
 - `validateOrder` records and validates the order in one call (`RECUE` → `VALIDEE`). An invalid order returns `422` and is not stored.
 - `confirmDelivery` also publishes the `LivraisonConfirmee` event.
+- `reserveItems`, `scheduleShipment`, `confirmDelivery` and the adapter's `POST /factures` can be safely retried: a repeated call returns the existing result.
 
 ## Messages
 
@@ -70,6 +72,7 @@ Every service exposes `GET /health` → `{"status": "ok"}`.
 | Broker | RabbitMQ |
 | Exchange | `logisphere.events` (topic, durable) |
 | Routing key | `livraison.confirmee` |
+| Queue | `livraison.confirmee` (durable, declared by the publisher, keeps events until consumed) |
 | Delivery | Persistent |
 | Schema | `livraison-confirmee.json` |
 
@@ -95,6 +98,7 @@ Every service exposes `GET /health` → `{"status": "ok"}`.
 | 409 | `TRANSITION_INVALIDE` | Status is not the next one in the cycle |
 | 422 | `DONNEES_INVALIDES` | Missing or invalid field |
 | 502 | `ADAPTATEUR_INDISPONIBLE` | Finance adapter unreachable |
+| 502 | `BROKER_INDISPONIBLE` | RabbitMQ unreachable, the delivery is not confirmed and can be retried |
 
 ## Finance adapter
 
