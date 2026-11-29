@@ -87,6 +87,11 @@ Each service folder follows the same structure:
 
 Runs the complete scenario for one test order: creation, stock reservation, delivery planning and confirmation, invoicing and payment, ending with the order in status `PAYEE`. It plays the orchestrator's role and is used to validate the services and to demonstrate the effect of running the processes.
 
+```bash
+cd services
+python demo_flow.py            # add --errors to also show rejected requests
+```
+
 ### 3.6 `docker-compose.yml`
 
 Starts the whole system with a single command: the five services, the mock Finance adapter, the two databases (BD Ventes, BD Logistique) initialised from the `db.sql` files, and the RabbitMQ broker. Containers restart automatically on failure and data persists across restarts.
