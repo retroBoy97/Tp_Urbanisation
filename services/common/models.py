@@ -9,7 +9,7 @@ ClientId = Annotated[str, Field(pattern=r"^SHOP-\d+$", examples=["SHOP-12"])]
 CommandeId = Annotated[str, Field(pattern=r"^CMD-\d+$", examples=["CMD-824"])]
 LivraisonId = Annotated[str, Field(pattern=r"^LIV-\d+$", examples=["LIV-412"])]
 FactureId = Annotated[str, Field(pattern=r"^FAC-\d+$", examples=["FAC-031"])]
-Sku = Annotated[str, Field(pattern=r"^SKU-[A-Z0-9-]+$", examples=["SKU-TSHIRT"])]
+Sku = Annotated[str, Field(pattern=r"^SKU-[A-Z0-9-]+$", examples=["SKU-ECOUTEURS"])]
 Montant = Annotated[float, Field(gt=0, examples=[59.90])]
 
 
