@@ -38,6 +38,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
   /paiements:
     post:
       summary: Save Payment
@@ -62,12 +65,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
         '404':
           description: Not Found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: INTROUVABLE
+                message: Facture FAC-99 inconnue
 components:
   schemas:
     DemandeFacture:
@@ -129,6 +138,7 @@ components:
           - DONNEES_INVALIDES
           - ADAPTATEUR_INDISPONIBLE
           - BROKER_INDISPONIBLE
+          - BASE_INDISPONIBLE
         message:
           type: string
       type: object
