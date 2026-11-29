@@ -1,13 +1,14 @@
 """PaymentService: records payments in the legacy accounting application, through the Finance adapter."""
 from common.adapter import call_adapter
-from common.models import DemandePaiement, Erreur, PaiementEnregistre
-from common.service import create_app
+from common.models import DemandePaiement, PaiementEnregistre
+from common.service import create_app, error_doc
 
 app = create_app("PaymentService")
 
 
 @app.post("/paiements", status_code=201, operation_id="recordPayment",
-          responses={404: {"model": Erreur}, 502: {"model": Erreur}})
+          responses={404: error_doc("INTROUVABLE", "Facture FAC-99 inconnue"),
+                     502: error_doc("ADAPTATEUR_INDISPONIBLE", "Adaptateur Finance injoignable")})
 def record_payment(demande: DemandePaiement) -> PaiementEnregistre:
     """Record a merchant's payment for an invoice.
 
