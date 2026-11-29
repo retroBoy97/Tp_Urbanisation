@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LivraisonConfirmee",
+  "description": "Event published when a package is delivered.\nCamunda listens for it to start invoicing.",
+  "type": "object",
+  "properties": {
+    "type": {
+      "const": "LivraisonConfirmee",
+      "type": "string"
+    },
+    "commandeId": {
+      "examples": [
+        "CMD-824"
+      ],
+      "pattern": "^CMD-\\d+$",
+      "type": "string"
+    },
+    "livraisonId": {
+      "examples": [
+        "LIV-412"
+      ],
+      "pattern": "^LIV-\\d+$",
+      "type": "string"
+    },
+    "dateLivraison": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "type",
+    "commandeId",
+    "livraisonId",
+    "dateLivraison"
+  ]
+}
