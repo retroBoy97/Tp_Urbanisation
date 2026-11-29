@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="e1a685b2-6671-41f9-bf75-d35c765f0bc3" >
+		<http:listener-connection host="0.0.0.0" port="8082" />
+	</http:listener-config>
+	<http:request-config name="HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="89261071-bdcd-496e-a251-85647cdbc12f" >
+		<http:request-connection host="localhost" port="8001" />
+	</http:request-config>
+	<http:request-config name="HTTP_Request_configuration1" doc:name="HTTP Request configuration" doc:id="d76eb613-5b59-4565-9b29-0b37d794094e" >
+		<http:request-connection host="localhost" port="8004" />
+	</http:request-config>
+	<http:request-config name="HTTP_Request_configuration2" doc:name="HTTP Request configuration" doc:id="0f5926e4-c8ab-481b-ac79-a4523f0f8b13" >
+		<http:request-connection host="localhost" port="8005" />
+	</http:request-config>
+	<flow name="esb-orders-financeFlow3" doc:id="e2e2c160-ebac-4f64-8f4e-37f29da1aada" >
+		<http:listener doc:name="Listener" doc:id="ec1b41de-a747-4d2a-9a65-149a5d439ee0" config-ref="HTTP_Listener_config" path="/paiements" allowedMethods="POST">
+			<http:response statusCode="#[attributes.statusCode]" />
+		</http:listener>
+		<http:request method="POST" doc:name="Request" doc:id="a7f48d86-3001-4a54-8807-58652a5b7d05" config-ref="HTTP_Request_configuration2" path="/paiements">
+			<http:response-validator >
+				<http:failure-status-code-validator values="999" />
+			</http:response-validator>
+		</http:request>
+	</flow>
+	<flow name="esb-orders-financeFlow" doc:id="4a59bd16-c684-407f-8c4a-b00e6bf0a755" >
+		<http:listener doc:name="Listener" doc:id="d9bb9934-e128-4591-ace4-95000d313226" config-ref="HTTP_Listener_config" path="/commandes" allowedMethods="POST">
+			<http:response statusCode="#[attributes.statusCode]" />
+		</http:listener>
+		<http:request method="POST" doc:name="Request" doc:id="b18ee93c-f7ce-4c02-a7a8-cdc254ac5dcb" config-ref="HTTP_Request_configuration" path="/commandes">
+			<http:response-validator >
+				<http:failure-status-code-validator values="999" />
+			</http:response-validator>
+		</http:request>
+	</flow>
+	<flow name="esb-orders-financeFlow2" doc:id="4d1ff896-b818-4198-8937-4a2f16c5b1c1" >
+		<http:listener doc:name="Listener" doc:id="84417173-c067-4475-8cf7-e1a690ae28c6" config-ref="HTTP_Listener_config" path="/factures" allowedMethods="POST">
+			<http:response statusCode="#[attributes.statusCode]" />
+		</http:listener>
+		<http:request method="POST" doc:name="Request" doc:id="60b23d06-781a-4b76-8b2b-59ffadda2bf8" config-ref="HTTP_Request_configuration1" path="/factures">
+			<http:response-validator >
+				<http:failure-status-code-validator values="999" />
+			</http:response-validator>
+		</http:request>
+	</flow>
+	<flow name="esb-orders-financeFlow1" doc:id="80bfa970-82a0-46d0-a939-a1de35a9151e" >
+		<http:listener doc:name="Listener" doc:id="5473c497-0095-4cb0-8a0f-cdd2e68f6b4c" config-ref="HTTP_Listener_config" path="/commandes/{commandeId}/statut" allowedMethods="PATCH">
+			<http:response statusCode="#[attributes.statusCode]" />
+		</http:listener>
+		<http:request method="PATCH" doc:name="Request" doc:id="534ec402-e20c-4077-b8b7-f631b5fc184d" config-ref="HTTP_Request_configuration" path="/commandes/{commandeId}/statut">
+			<http:uri-params ><![CDATA[#[output application/java
+---
+{
+	commandeId : attributes.uriParams.commandeId
+}]]]></http:uri-params>
+			<http:response-validator >
+				<http:failure-status-code-validator values="999" />
+			</http:response-validator>
+		</http:request>
+	</flow>
+</mule>
