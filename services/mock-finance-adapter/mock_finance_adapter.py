@@ -2,8 +2,8 @@
 
 Implements the same contract (contracts/finance-adapter.yaml) and keeps data in memory.
 """
-from common.models import DemandeFacture, DemandePaiement, Erreur, FactureGeneree, PaiementEnregistre
-from common.service import ApiError, create_app
+from common.models import DemandeFacture, DemandePaiement, FactureGeneree, PaiementEnregistre
+from common.service import ApiError, create_app, error_doc
 
 app = create_app("Finance adapter (mock)")
 factures: dict[str, FactureGeneree] = {}
@@ -27,7 +27,7 @@ def create_invoice(demande: DemandeFacture) -> FactureGeneree:
     return facture
 
 
-@app.post("/paiements", status_code=201, operation_id="recordPayment", responses={404: {"model": Erreur}})
+@app.post("/paiements", status_code=201, operation_id="recordPayment", responses={404: error_doc("INTROUVABLE", "Facture FAC-99 inconnue")})
 def save_payment(demande: DemandePaiement) -> PaiementEnregistre:
     """Save a payment if it fully settles a known invoice.
 
