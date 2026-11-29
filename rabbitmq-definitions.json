@@ -1,0 +1,71 @@
+{
+  "rabbit_version": "4.4.1",
+  "vhosts": [
+    {
+      "name": "/",
+      "limits": {},
+      "metadata": {
+        "description": "Default virtual host",
+        "tags": [],
+        "default_queue_type": "classic"
+      }
+    }
+  ],
+  "users": [
+    {
+      "name": "esb_user",
+      "password_hash": "QxuEs2H99X3lZ7rHX50FobpHU5FHP6ehBQ2+njNyvE+xyByq",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": [],
+      "limits": {}
+    },
+    {
+      "name": "guest",
+      "password_hash": "+KN/hOhwhESuO31ovv0CwO0O080Htz4MiO+TS28x5g4N+qxl",
+      "hashing_algorithm": "rabbit_password_hashing_sha256",
+      "tags": ["administrator"],
+      "limits": {}
+    }
+  ],
+  "permissions": [
+    {
+      "user": "esb_user",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    },
+    {
+      "user": "guest",
+      "vhost": "/",
+      "configure": ".*",
+      "write": ".*",
+      "read": ".*"
+    }
+  ],
+  "queues": [
+    {
+      "name": "livraison.confirmee.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "type": "classic",
+      "arguments": {
+        "x-queue-type": "classic"
+      }
+    }
+  ],
+  "policies": [
+    {
+      "name": "livraison-confirmee-dlx",
+      "vhost": "/",
+      "pattern": "^livraison\\.confirmee$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "livraison.confirmee.dlq"
+      }
+    }
+  ]
+}

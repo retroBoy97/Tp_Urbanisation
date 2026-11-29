@@ -39,6 +39,8 @@ services:
     restart: unless-stopped
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro,z
+      - ./rabbitmq-definitions.json:/etc/rabbitmq/definitions.json:ro,z
     ports:
       - "5672:5672"
       - "15672:15672"
