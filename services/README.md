@@ -17,16 +17,16 @@ How to run, call, configure and deploy the five business services. For the role 
 
 ## Run
 
-All commands are run from the `services/` folder.
+Run Compose commands from the repository root.
 
 | Action | Command |
 |---|---|
-| Start everything | `docker compose up -d --build` |
+| Start the Docker-only stack, including Camunda | `docker compose up -d --build --wait` |
 | Start one service (and its database) | `docker compose up -d stock-service` |
 | Status of the containers | `docker compose ps` |
 | Follow the logs | `docker compose logs -f order-service shipment-service` |
 | Stop | `docker compose down` |
-| Reset to the initial data | `docker compose down -v && docker compose up -d` |
+| Reset service data and Camunda history | `docker compose --profile gateway down -v`, then rerun the startup command |
 
 On first start, the databases are created from the `db.sql` files with their initial data: merchants `SHOP-12` and `SHOP-7`, and five products in stock (`SKU-ECRAN-27` is out of stock).
 
@@ -102,9 +102,9 @@ ESB Exécution reads the `livraison.confirmee` queue, correlates each message wi
 
 ## Configuration
 
-Services are configured through environment variables, set in `docker-compose.yml`:
+Services are configured through environment variables set in the root `compose.yaml`:
 
-| Variable | Services | Default value in `docker-compose.yml` |
+| Variable | Services | Default value in `compose.yaml` |
 |---|---|---|
 | `DATABASE_URL` | Order | `postgresql://order_user:order_pwd@pg-ventes:5432/bd_ventes` |
 | | Stock | `postgresql://stock_user:stock_pwd@pg-logistique:5432/bd_logistique` |

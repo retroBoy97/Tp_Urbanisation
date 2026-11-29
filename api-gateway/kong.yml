@@ -2,7 +2,7 @@ _format_version: "3.0"
 
 services:
   - name: camunda-start
-    url: http://host.docker.internal:8080/engine-rest/process-definition/key/traitement-livraison-commande/start
+    url: http://camunda:8080/engine-rest/process-definition/key/traitement-livraison-commande/start
     routes:
       - name: start-order
         paths:

@@ -26,7 +26,7 @@ This document explains, for each team member, what they need from the **services
 | Common error format | `contracts/README.md` → *Errors* |
 
 **Placeholder: the broker**
-- *What was done:* `docker-compose.yml` runs a RabbitMQ container. ShipmentService publishes `LivraisonConfirmee` to the exchange `logisphere.events` (routing key `livraison.confirmee`) and declares a durable queue `livraison.confirmee`. All the publishing code is in one function, `publish()` in `services/shipment-service/shipment_service.py`.
+- *What was done:* The root `compose.yaml` runs a RabbitMQ container. ShipmentService publishes `LivraisonConfirmee` to the exchange `logisphere.events` (routing key `livraison.confirmee`) and declares a durable queue `livraison.confirmee`. All the publishing code is in one function, `publish()` in `services/shipment-service/shipment_service.py`.
 - *Why:* to prove the event is really published before the event bus exists.
 - *To build yourself:* choose and configure the broker for the event bus (RabbitMQ is only the default). If you keep RabbitMQ, give its address for `RABBITMQ_URL`. If you choose another broker, tell Kraiem so that `publish()` can be adapted.
 
@@ -93,7 +93,7 @@ This document explains, for each team member, what they need from the **services
 | Need | Where |
 |---|---|
 | Container images of the services | One `Dockerfile` per service folder in `services/` |
-| Containers, ports, health checks, volumes | `services/docker-compose.yml` |
+| Containers, ports, health checks, volumes | `compose.yaml` |
 | Environment variables pointing to other machines | `services/README.md` → *Configuration* |
 | Ports exposed by the services | 8001–8005 (services), 8090 (Finance adapter), 5672 (broker) |
 | End-to-end check of the services | `services/demo_flow.py` with `ORDER_URL`, `STOCK_URL`… set to the remote addresses |
@@ -139,7 +139,7 @@ This document explains, for each team member, what they need from the **services
 | Components and their ports | `services/README.md` → *Endpoints* |
 | Protocols | HTTP/JSON between the ESBs and the services, AMQP (5672) for the broker, PostgreSQL (5432) between the services and their databases |
 | Databases, tables and owners | `services/README.md` → *Databases* |
-| Containers | `services/docker-compose.yml` |
+| Containers | `compose.yaml` |
 
 ---
 

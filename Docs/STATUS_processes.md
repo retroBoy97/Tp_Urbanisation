@@ -23,20 +23,18 @@ Command: `python camunda/run_scenario.py --via-gateway --no-forward --errors` �
 
 | # | Component | Command / action | Port |
 |---|---|---|---|
-| 1 | Services, databases, RabbitMQ | `cd services && docker compose up -d --build` | 8001–8005, 8090, 5672/15672 |
-| 2 | Camunda (ESB mode is the default) | `cd camunda && docker compose up -d --build` | 8080 |
-| 3 | Both ESBs | Anypoint Studio: import `esb-execution` and `esb-orders-finance` (copy into workspace), run both in one run configuration | 8081, 8082 |
-| 4 | API Gateway | `cd api-gateway && docker compose up -d` | 8000 |
-| 5 | Scenario | `python camunda/run_scenario.py --via-gateway --no-forward --errors` | |
+| 1 | Services, databases, RabbitMQ, Camunda, Kong | Start the [root stack with ESB routing](../README.md#54-running-everything-in-order) | 8000–8005, 8080, 8090, 5672/15672 |
+| 2 | Both ESBs | Anypoint Studio: import `esb-execution` and `esb-orders-finance` (copy into workspace), run both in one run configuration | 8081, 8082 |
+| 3 | Scenario | `uv run --with httpx==0.29.0 python camunda/run_scenario.py --via-gateway --no-forward --errors` | |
 
 Rules (each one cost us a failed run):
-- **Reset services and Camunda together** (`docker compose down -v && docker compose up -d` in both). Order numbers restart at `CMD-1` and collide with old Camunda instances.
+- **Reset services and Camunda together.** From the repository root, `docker compose --profile gateway down -v` clears both sets of data. Order numbers restart at `CMD-1` and can collide with old Camunda instances if you reset the services alone.
 - **Purge the queue `livraison.confirmee`** (RabbitMQ dashboard → Queues → Purge) before the ESB listener starts, or old events start duplicate Process 2 instances.
 - **Start the ESB listener after the broker is up.** It has no reconnection strategy.
 - **Always `--no-forward` while the listener runs**, or the event is sent twice and starts a second Process 2.
 - **Mule runtime:** a fresh Anypoint Studio (7.19) ships Mule 4.8.12 and can no longer download 4.12. Until the repo is set to 4.8, edit the workspace copy: `mule-artifact.json` → `"minMuleVersion": "4.8.0"`, `pom.xml` → `<app.runtime>4.8.12</app.runtime>`.
 - **Windows:** if a local "RabbitMQ" Windows service is installed, stop it (admin PowerShell: `Stop-Service RabbitMQ; Set-Service RabbitMQ -StartupType Manual`); it hides the Docker broker on localhost:5672.
-- **Without the ESBs** (testing only): `cd camunda && docker compose -f docker-compose.yml -f docker-compose.direct.yml up -d` points Camunda straight at the services.
+- For a Docker-only test, `docker compose up -d --build --wait` starts Camunda in direct mode from the repository root.
 
 Full scenario documentation: [`camunda/SCENARIO.md`](../camunda/SCENARIO.md).
 
@@ -64,7 +62,7 @@ Evidence (logs, queue stats, Camunda history, TCP traces) is kept outside the re
 | 3 | **Listener retries in a tight loop** | Maher + Salma, Chedli | Maher: delay between retries + dead-letter queue. BPMN: `asyncBefore` on the 3 status updates after message events (Livrée, Facturée, Payée) so a down service becomes a Cockpit incident instead of a refused message. |
 | 4 | **Payment design**: P2 waits for `FactureValidee` + `PaiementEnregistre` and never calls PaymentService | Kraiem, Saidi, Salma | Drop `FactureValidee` (FACTUREE right after the invoice), keep `PaiementEnregistre` from the accounting side. Then Saidi builds the adapter events and Maher the relay. |
 | 5 | **Mule version** 4.12.2 in the repo, 4.8.12 available | Maher | Set 4.8.0 / 4.8.12 in both ESBs. |
-| 6 | **Multi-machine blockers**: hard-coded addresses: `localhost` in both ESBs and the listener (Camunda, RabbitMQ), `host.docker.internal` in `kong.yml`; RabbitMQ `guest` only works locally; Kong compose lacks `extra_hosts: host.docker.internal:host-gateway` | Maher, then Yassine | Properties for every address, a dedicated RabbitMQ user, `extra_hosts` in the Gateway compose. |
+| 6 | **Multi-machine blockers**: `localhost` in both ESBs and the listener (Camunda, RabbitMQ), `host.docker.internal` for tracking in `kong.yml`, and RabbitMQ `guest` credentials | Maher, then Yassine | Properties for each address and a dedicated RabbitMQ user. |
 | 7 | **No ESB logs** for the evidence | Maher | One Logger per flow. |
 | 8 | Kong route `/commandes` matches by prefix: a `POST /commandes/...` is forwarded to Camunda, which answers its own `404 NotFoundException` (no process is started, but Camunda's error format reaches the merchant) | Maher | Exact path match. |
 | 9 | `services/demo_flow.py` prints ✓ for the broker even when the check fails | Kraiem | Fix the check. |

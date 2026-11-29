@@ -12,24 +12,22 @@ For the services and their operations, see [`services/README.md`](../services/RE
 | `bpmn/facturation-paiement.bpmn` | Process 2 – Invoicing and payment |
 | `Dockerfile` | Builds the Camunda 7 Run image from the official Camunda download, with the HTTP connector and the PostgreSQL driver |
 | `default.yml` | Camunda Run configuration: database, admin account, addresses of the operations called by the processes |
-| `docker-compose.yml` | Runs Camunda and its database (BD Camunda) |
+| [`../compose.yaml`](../compose.yaml) | Runs Camunda, its database, and the backing services |
 
 The `.bpmn` files can be opened and edited in **Camunda Modeler** (desktop application, "Camunda 7" platform). They are deployed automatically when Camunda starts.
 
 ## Run
 
-Requires Docker (see [`services/README.md`](../services/README.md) → *Requirements*) and the services already running (`cd services && docker compose up -d --build`).
-
-All commands are run from the `camunda/` folder.
+Requires Docker with Compose. Run all commands from the repository root.
 
 | Action | Command |
 |---|---|
-| Start Camunda | `docker compose up -d --build` |
+| Start Camunda and the services | `docker compose up -d --build --wait` |
 | Status | `docker compose ps` |
 | Follow the logs | `docker compose logs -f camunda` |
 | Deploy a modified BPMN file | `docker compose restart camunda` (only changed files create a new version) |
 | Stop | `docker compose down` |
-| Reset (delete all process instances and history) | `docker compose down -v && docker compose up -d` |
+| Reset (delete process history and service data) | `docker compose --profile gateway down -v`, then rerun the startup command |
 
 The first start downloads Camunda (about 100 MB) and takes about a minute.
 
@@ -181,16 +179,16 @@ Each service task uses Camunda's **HTTP connector** (`http-connector`), configur
 
 The addresses come from environment variables of the Camunda container, so the BPMN files do not depend on where the services run:
 
-| Variable | Default (`docker-compose.yml`) | Target |
+| Camunda variable | Default in the root stack | Compose override |
 |---|---|---|
-| `ORDER_URL` | `http://host.docker.internal:8082` | ESB Commandes & Finance |
-| `STOCK_URL` | `http://host.docker.internal:8081` | ESB Exécution |
-| `SHIPMENT_URL` | `http://host.docker.internal:8081` | ESB Exécution |
-| `INVOICE_URL` | `http://host.docker.internal:8082` | ESB Commandes & Finance |
-| `PAYMENT_URL` | `http://host.docker.internal:8082` | ESB Commandes & Finance |
+| `ORDER_URL` | `http://order-service:8001` | `ESB_ORDERS_FINANCE_URL` |
+| `STOCK_URL` | `http://stock-service:8002` | `ESB_EXECUTION_URL` |
+| `SHIPMENT_URL` | `http://shipment-service:8003` | `ESB_EXECUTION_URL` |
+| `INVOICE_URL` | `http://invoice-service:8004` | `ESB_ORDERS_FINANCE_URL` |
+| `PAYMENT_URL` | `http://payment-service:8005` | `ESB_ORDERS_FINANCE_URL` |
 | `CAMUNDA_DB_URL` | `jdbc:postgresql://pg-camunda:5432/bd_camunda` | – |
 
-Now pointed at the two Mule ESBs (both expose the same contracts, same paths, as the services behind them, so no BPMN change was needed). The same mechanism is used for the multi-machine deployment.
+Set the two override variables to route process calls through the Mule ESBs. Both ESBs expose the same paths and contracts as the services. The [middleware startup guide](../README.md#54-running-everything-in-order) gives the local Mule addresses.
 
 ## Failures and retries
 

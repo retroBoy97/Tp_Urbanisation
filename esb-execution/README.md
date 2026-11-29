@@ -17,7 +17,7 @@ Status: built and tested. 5/5 HTTP operations (`checkStock`, `reserveItems`, `sc
 - **Anypoint Studio** with the **Mule Server 4.12.2 EE** runtime (the default bundled with recent Studio versions).
 - **JDK 17** (Temurin recommended) — Mule 4.12 runs on Java 17 only, not the 8–12 range older course material assumes.
 - The **AMQP Connector** module (already declared in `pom.xml`; Studio resolves it automatically on import — no manual "Search in Exchange" step needed for a fresh checkout).
-- The real backend reachable: `StockService` (`8002`), `ShipmentService` (`8003`), and **RabbitMQ** (`5672`) — i.e. `services/` running (`cd services && docker compose up -d --build`).
+- `StockService` (`8002`), `ShipmentService` (`8003`), and **RabbitMQ** (`5672`) running via the [root stack](../README.md#54-running-everything-in-order).
 
 ## Run
 

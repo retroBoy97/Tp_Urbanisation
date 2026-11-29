@@ -1,5 +1,5 @@
 # Camunda 7 Run configuration for LogiSphere.
-# Every value can be overridden with an environment variable (set in docker-compose.yml).
+# The root compose.yaml sets environment variables for the local stack.
 # Demo passwords only.
 
 camunda.bpm:

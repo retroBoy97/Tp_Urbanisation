@@ -1,0 +1,161 @@
+# LogiSphere local stack. Demo passwords only.
+name: logisphere-local
+
+services:
+  pg-ventes:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bd_ventes
+      POSTGRES_USER: order_user
+      POSTGRES_PASSWORD: order_pwd
+    volumes:
+      - ./services/order-service/db.sql:/docker-entrypoint-initdb.d/01-order.sql:ro,z
+      - ventes-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "order_user", "-d", "bd_ventes"]
+      interval: 2s
+      retries: 30
+
+  pg-logistique:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bd_logistique
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin_pwd
+    volumes:
+      - ./services/stock-service/db.sql:/docker-entrypoint-initdb.d/01-stock.sql:ro,z
+      - ./services/shipment-service/db.sql:/docker-entrypoint-initdb.d/02-shipment.sql:ro,z
+      - logistique-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "admin", "-d", "bd_logistique"]
+      interval: 2s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    restart: unless-stopped
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 30
+
+  order-service:
+    build: { context: ./services, dockerfile: order-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["8001:8001"]
+    environment:
+      DATABASE_URL: postgresql://order_user:order_pwd@pg-ventes:5432/bd_ventes
+    depends_on:
+      pg-ventes: { condition: service_healthy }
+
+  stock-service:
+    build: { context: ./services, dockerfile: stock-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["8002:8002"]
+    environment:
+      DATABASE_URL: postgresql://stock_user:stock_pwd@pg-logistique:5432/bd_logistique
+    depends_on:
+      pg-logistique: { condition: service_healthy }
+
+  shipment-service:
+    build: { context: ./services, dockerfile: shipment-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["8003:8003"]
+    environment:
+      DATABASE_URL: postgresql://shipment_user:shipment_pwd@pg-logistique:5432/bd_logistique
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      pg-logistique: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  invoice-service:
+    build: { context: ./services, dockerfile: invoice-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["8004:8004"]
+    environment:
+      FINANCE_ADAPTER_URL: http://finance-adapter:8090
+
+  payment-service:
+    build: { context: ./services, dockerfile: payment-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["8005:8005"]
+    environment:
+      FINANCE_ADAPTER_URL: http://finance-adapter:8090
+
+  finance-adapter:
+    build: { context: ./services, dockerfile: mock-finance-adapter/Dockerfile }
+    restart: unless-stopped
+    ports: ["8090:8090"]
+
+  pg-camunda:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bd_camunda
+      POSTGRES_USER: camunda
+      POSTGRES_PASSWORD: camunda_pwd
+    volumes:
+      - camunda-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "camunda", "-d", "bd_camunda"]
+      interval: 2s
+      retries: 30
+
+  camunda:
+    build: ./camunda
+    restart: unless-stopped
+    ports: ["8080:8080"]
+    environment:
+      CAMUNDA_DB_URL: jdbc:postgresql://pg-camunda:5432/bd_camunda
+      # Set both ESB URLs to route process calls through Mule on the host.
+      ORDER_URL: ${ESB_ORDERS_FINANCE_URL:-http://order-service:8001}
+      STOCK_URL: ${ESB_EXECUTION_URL:-http://stock-service:8002}
+      SHIPMENT_URL: ${ESB_EXECUTION_URL:-http://shipment-service:8003}
+      INVOICE_URL: ${ESB_ORDERS_FINANCE_URL:-http://invoice-service:8004}
+      PAYMENT_URL: ${ESB_ORDERS_FINANCE_URL:-http://payment-service:8005}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./camunda/bpmn:/camunda/configuration/resources:ro,z
+    depends_on:
+      pg-camunda: { condition: service_healthy }
+
+  kong:
+    image: kong:3.9
+    profiles: [gateway]
+    restart: unless-stopped
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/declarative/kong.yml
+      KONG_PROXY_LISTEN: "0.0.0.0:8000"
+      KONG_ADMIN_LISTEN: "127.0.0.1:8001"
+      # cjson is otherwise blocked by Kong's Lua sandbox for pre/post-function
+      # plugins; this allows just that one module (pure data serialization,
+      # no filesystem/network access) rather than disabling the sandbox.
+      KONG_UNTRUSTED_LUA_SANDBOX_REQUIRES: cjson
+    volumes:
+      - ./api-gateway/kong.yml:/kong/declarative/kong.yml:ro,z
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      camunda: { condition: service_healthy }
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  ventes-data:
+  logistique-data:
+  rabbitmq-data:
+  camunda-data:

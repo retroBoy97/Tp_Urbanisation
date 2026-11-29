@@ -16,18 +16,11 @@ The TEMPORARY roles exist only until those components run. Switch them off with 
 
 ## Prerequisites
 
-- The services running (`services/`: `docker compose up -d --build`) and Camunda running (`camunda/`: `docker compose up -d --build`).
-- **Camunda calls the two Mule ESBs by default** (ESB Commandes & Finance on 8082, ESB Exécution on 8081, both running in Anypoint Studio). To test without the ESBs, start Camunda in direct mode, where it calls the services on 8001 to 8005:
-  ```bash
-  cd camunda && docker compose -f docker-compose.yml -f docker-compose.direct.yml up -d
-  ```
-- For `--via-gateway`: the API Gateway running (`api-gateway/`: `docker compose up -d`).
+- For the Docker-only scenario, run `docker compose up -d --build --wait` from the repository root. This starts Camunda in direct mode alongside the services it calls.
+- For the scenario with both Mule ESBs, follow the [middleware startup guide](../README.md#54-running-everything-in-order) and run the scenario with `--no-forward`.
+- For `--via-gateway`, add `--profile gateway` to the root Compose command.
 - Python 3.10+ with `httpx` (`pip install httpx==0.29.0`).
-- **Reset both stacks together.** Order numbers restart at `CMD-1` after a services reset, and would collide with old Camunda instances that have the same business key. The script stops with a clear message if it detects this. Add `-f docker-compose.yml -f docker-compose.direct.yml` to the Camunda command for direct mode.
-  ```bash
-  cd services && docker compose down -v && docker compose up -d
-  cd ../camunda && docker compose down -v && docker compose up -d
-  ```
+- **Reset services and Camunda together.** Order numbers restart at `CMD-1` after a services reset and can collide with old Camunda instances that have the same business key. From the repository root, `docker compose --profile gateway down -v` deletes both sets of data. Start the stack again with the same startup options.
 - **Before ESB Exécution's broker listener starts for the first time, purge the `livraison.confirmee` queue** (RabbitMQ dashboard → Queues → Purge). Events left there by earlier runs would otherwise be forwarded and start duplicate Process 2 instances.
 
 ## Run
@@ -43,7 +36,7 @@ python camunda/run_scenario.py --errors   # also the two refusal paths of Proces
 | `--no-forward` | Does not forward `LivraisonConfirmee`; waits for ESB Exécution's broker listener to do it. Required whenever the listener runs |
 | `--no-finance-events` | Does not send the Finance events; waits for the Finance side |
 | `--pause-before-invoice` | Pauses before invoicing so a service can be stopped; incidents are then reported and the script waits for Retry in Cockpit |
-| `--via-gateway` | Sends every order to the API Gateway (`api-gateway/`: `docker compose up -d`) instead of Camunda. The Gateway's answer does not contain the order number yet (it is assigned by *Valider la commande*, which runs just after), so the script finds the new Process 1 instance in Camunda. Run one scenario at a time in this mode |
+| `--via-gateway` | Sends every order through Kong. The script finds the new Process 1 instance in Camunda while *Valider la commande* assigns the order number. Run one scenario at a time in this mode |
 
 Addresses default to `localhost` and can be changed with `CAMUNDA_URL`, `ORDER_URL`, `SHIPMENT_URL` and `GATEWAY_URL` (default `http://localhost:8000`). Exit code `0` means every step succeeded.
 

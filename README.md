@@ -14,22 +14,44 @@ The project applies an **urbanisation** approach, following the TOGAF ADM method
 
 The architecture work (baseline, target, business processes, application and data views) is documented in the project report. The current phase is the **technical validation (proof of concept)**: implementing the two target processes, *Order fulfilment and delivery* and *Invoicing and payment*, on real middleware, with components deployed on separate machines and communicating during a live request.
 
+### Run the local demo
+
+From the repository root, run:
+
+```bash
+docker compose up -d --build --wait
+uv run --with httpx==0.29.0 python camunda/run_scenario.py --errors
+```
+
+The root `compose.yaml` starts Camunda in direct mode with the services, PostgreSQL, RabbitMQ, and the mock Finance adapter. The scenario forwards the delivery event and supplies the Finance events. For the Mule ESBs and Kong, see [Running everything, in order](#54-running-everything-in-order).
+
+If the old separate projects are still running, stop their containers to free the ports. This keeps their data in the old volumes:
+
+```bash
+for project in logisphere logisphere-camunda logisphere-gateway; do
+  for container in $(docker ps -q --filter "label=com.docker.compose.project=$project"); do
+    docker stop "$container"
+  done
+done
+```
+
+The `logisphere-local` project uses its own volumes. `docker compose down` stops it and keeps those volumes.
+
 ## 2. Repository structure
 
 ```
 Tp_Lilia/
 ├── README.md
+├── compose.yaml                  Services, databases, RabbitMQ, Camunda, and optional Kong
 ├── Docs/                          Project report and task assignment
 ├── api-gateway/                   Single entry point for merchants (Kong Gateway, DB-less)
 │   ├── README.md                  Design choice, routes, Camunda integration
-│   ├── docker-compose.yml         Runs Kong
 │   └── kong.yml                   Declarative routes and the order-submission transform
 ├── camunda/                       Orchestration of the two processes (Camunda 7 Run)
 │   ├── README.md                  Run, process steps, event correlation, configuration
 │   ├── bpmn/                      Process 1 and Process 2 in BPMN, deployed at startup
 │   ├── Dockerfile                 Camunda image built from the official download
-│   ├── default.yml                Camunda configuration (database, service addresses)
-│   └── docker-compose.yml         Runs Camunda and its database (BD Camunda)
+│   └── default.yml                Camunda configuration (database, service addresses)
 ├── contracts/                     Interface definitions of the services
 │   ├── README.md                  Conventions, identifiers, status cycle, messages, errors
 │   ├── *-service.yaml             OpenAPI description of each service
@@ -43,7 +65,6 @@ Tp_Lilia/
 │   └── src/main/mule/             Flows: validateOrder, updateOrderStatus, getOrder, generateInvoice, recordPayment
 └── services/                      Implementation of the five business services
     ├── README.md                  Usage guide: run, endpoints, call order, configuration
-    ├── docker-compose.yml         Runs the services, databases and broker
     ├── export_contracts.py        Generates the contracts from the code
     ├── demo_flow.py               End-to-end scenario, from order to payment
     ├── common/                    Shared message models, error format and adapter client
@@ -108,14 +129,12 @@ cd services
 python demo_flow.py            # add --errors to also show rejected requests
 ```
 
-### 3.6 `docker-compose.yml`
+### 3.6 `compose.yaml`
 
-Starts the whole system with a single command: the five services, the mock Finance adapter, the two databases (BD Ventes, BD Logistique) initialised from the `db.sql` files, and the RabbitMQ broker. Containers restart automatically on failure and data persists across restarts.
+The root Compose file also manages the five business services, the mock Finance adapter, RabbitMQ, and the two business databases initialised from their `db.sql` files. To start only the business services and their dependencies, run from the repository root:
 
 ```bash
-cd services
-docker compose up -d --build                      # start
-docker compose down -v && docker compose up -d    # reset to the initial data
+docker compose up -d --build --wait order-service stock-service shipment-service invoice-service payment-service finance-adapter
 ```
 
 ### 3.7 `export_contracts.py`
@@ -145,8 +164,8 @@ Some elements exist only so the services can be tested before the rest of the ar
 | `mock-finance-adapter/`: in-memory stand-in for the Finance adapter | The real Finance adapter (file or SOAP) and the simulated legacy accounting application with its BD Finance | Saidi |
 | `demo_flow.py` and manual calls: the steps are chained by hand, playing the orchestrator's role | The two processes modelled in BPMN and executed by Camunda, including the *Livraison confirmée* message event | Chedli (BPMN), Iyed (linking the processes to the services) |
 | Direct calls to the services' ports | Calls routed through the API Gateway and the two Mule ESBs | Maher |
-| RabbitMQ container in `docker-compose.yml`, default broker configuration | The broker chosen and configured for the event bus | Maher |
-| Single-machine `docker-compose.yml` | Deployment of the services, ESBs, Camunda, broker and databases on separate machines | Yassine |
+| RabbitMQ container in `compose.yaml`, default broker configuration | The broker chosen and configured for the event bus | Maher |
+| Single-machine `compose.yaml` | Deployment of the services, ESBs, Camunda, broker and databases on separate machines | Yassine |
 
 ## 4. Step 2 – Process orchestration (Camunda)
 
@@ -168,10 +187,7 @@ This step models the two target processes in BPMN and executes them on a real or
 
 ### 4.3 Running it
 
-```bash
-cd services && docker compose up -d --build     # the services, databases and broker
-cd ../camunda && docker compose up -d --build   # Camunda and BD Camunda
-```
+See [Run the local demo](#run-the-local-demo) for Camunda in direct mode, or [Running everything, in order](#54-running-everything-in-order) to route Camunda through the Mule ESBs.
 
 Cockpit and Tasklist: http://localhost:8080/camunda (`demo` / `demo`).
 
@@ -208,15 +224,18 @@ This step builds the middleware the project statement requires: the single exter
 
 ### 5.4 Running everything, in order
 
+From the repository root, start the services, Camunda with ESB routing, and Kong:
+
 ```bash
-cd services && docker compose up -d --build     # the services, databases and broker
-cd ../camunda && docker compose up -d --build   # Camunda and BD Camunda
+ESB_EXECUTION_URL=http://host.docker.internal:8081 \
+ESB_ORDERS_FINANCE_URL=http://host.docker.internal:8082 \
+docker compose --profile gateway up -d --build --wait
 ```
 
-Then, in Anypoint Studio: open `esb-execution` and `esb-orders-finance`, and launch **both together from one Run Configuration** (see either project's README — launching them separately can silently stop one when the other starts, since they share a single embedded Mule runtime).
+In Anypoint Studio, open `esb-execution` and `esb-orders-finance` and launch **both together from one Run Configuration**. Starting them separately can stop the first project because they share one embedded Mule runtime. If you have run the Docker-only scenario on the same broker, see the [scenario guide](camunda/SCENARIO.md#prerequisites) about queued demo events before starting Mule.
 
 ```bash
-cd ../api-gateway && docker compose up -d       # Kong
+uv run --with httpx==0.29.0 python camunda/run_scenario.py --via-gateway --no-forward --errors
 ```
 
 Verified end-to-end: a merchant order submitted through the Gateway runs all the way through Camunda, both ESBs and the real services, with Process 2 auto-starting once a delivery is confirmed.

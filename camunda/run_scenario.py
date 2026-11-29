@@ -251,8 +251,8 @@ def nominal(forward: bool, finance_events: bool, pause_before_invoice: bool = Fa
               if i["id"] != p1]
     if others:
         raise StepFailed(f"Camunda still has running instances for {commande_id} ({others}) from before "
-                         "a reset of the services. Reset Camunda too: cd camunda && docker compose down -v "
-                         "&& docker compose up -d")
+                         "a reset of the services. From the repository root, reset both databases with "
+                         "docker compose --profile gateway down -v, then start the stack with the same options.")
     step("Camunda: order validated, stock checked and reserved", commande_id)
     statut = order_status(commande_id)
     # The parallel branch "Planifier l'expédition" may already be done; the order is RESERVEE here.
@@ -275,7 +275,7 @@ def nominal(forward: bool, finance_events: bool, pause_before_invoice: bool = Fa
 
     if pause_before_invoice:
         print("\n  ||  Paused before invoicing. To test the failure handling, stop InvoiceService now:\n"
-              "        cd services && docker compose stop invoice-service\n"
+              "        docker compose stop invoice-service  # from the repository root\n"
               "      'Générer la facture' will then fail 3 times, 10 s apart, and show an incident in\n"
               "      Cockpit (http://localhost:8080/camunda). Restart the service and click Retry.")
         input("      Press Enter to continue... ")

@@ -19,7 +19,7 @@ Pending: the Finance-message relay (`FactureValidee`/`PaiementEnregistre` → Ca
 
 - **Anypoint Studio** with the **Mule Server 4.12.2 EE** runtime (the default bundled with recent Studio versions).
 - **JDK 17** (Temurin recommended) — Mule 4.12 runs on Java 17 only, not the 8–12 range older course material assumes.
-- The real backend reachable: `OrderService` (`8001`), `InvoiceService` (`8004`), `PaymentService` (`8005`) — i.e. `services/` running (`cd services && docker compose up -d --build`).
+- `OrderService` (`8001`), `InvoiceService` (`8004`), and `PaymentService` (`8005`) running via the [root stack](../README.md#54-running-everything-in-order).
 
 ## Run
 
