@@ -38,18 +38,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
         '404':
           description: Not Found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: INTROUVABLE
+                message: Facture FAC-99 inconnue
         '502':
           description: Bad Gateway
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: ADAPTATEUR_INDISPONIBLE
+                message: Adaptateur Finance injoignable
 components:
   schemas:
     DemandePaiement:
@@ -93,6 +102,7 @@ components:
           - DONNEES_INVALIDES
           - ADAPTATEUR_INDISPONIBLE
           - BROKER_INDISPONIBLE
+          - BASE_INDISPONIBLE
         message:
           type: string
       type: object
