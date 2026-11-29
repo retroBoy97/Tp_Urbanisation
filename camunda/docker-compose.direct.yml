@@ -1,0 +1,15 @@
+# Override: Camunda calls the services directly instead of the two Mule ESBs.
+# For testing when the ESBs are not running. The default (docker-compose.yml) goes through the ESBs:
+#   ESB Commandes & Finance (8082) and ESB Exécution (8081).
+#   Start:  docker compose -f docker-compose.yml -f docker-compose.direct.yml up -d
+#   Back to the ESBs:  docker compose up -d
+# The BPMN files do not change: the ESBs expose the same contracts (contracts/*.yaml) as the services.
+
+services:
+  camunda:
+    environment:
+      ORDER_URL: http://host.docker.internal:8001
+      STOCK_URL: http://host.docker.internal:8002
+      SHIPMENT_URL: http://host.docker.internal:8003
+      INVOICE_URL: http://host.docker.internal:8004
+      PAYMENT_URL: http://host.docker.internal:8005

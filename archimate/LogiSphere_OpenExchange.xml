@@ -1,0 +1,522 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" identifier="id-model-logisphere" xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Diagram.xsd">
+  <name xml:lang="fr">LogiSphere : urbanisation du SI</name>
+  <elements>
+    <element identifier="id-a-clients" xsi:type="BusinessActor">
+      <name xml:lang="fr">Clients e-commerçants</name>
+    </element>
+    <element identifier="id-d-contin" xsi:type="Driver">
+      <name xml:lang="fr">Continuité des outils Finance et RH</name>
+    </element>
+    <element identifier="id-d-delais" xsi:type="Driver">
+      <name xml:lang="fr">Délais de livraison</name>
+    </element>
+    <element identifier="id-d-qualite" xsi:type="Driver">
+      <name xml:lang="fr">Qualité des données</name>
+    </element>
+    <element identifier="id-d-satisf" xsi:type="Driver">
+      <name xml:lang="fr">Satisfaction des e-commerçants</name>
+    </element>
+    <element identifier="id-d-rentab" xsi:type="Driver">
+      <name xml:lang="fr">Rentabilité et coûts de traitement</name>
+    </element>
+    <element identifier="id-g-preserv" xsi:type="Goal">
+      <name xml:lang="fr">Préserver les outils et habitudes RH et Finance</name>
+    </element>
+    <element identifier="id-g-livrer" xsi:type="Goal">
+      <name xml:lang="fr">Livrer plus vite</name>
+    </element>
+    <element identifier="id-g-fiab" xsi:type="Goal">
+      <name xml:lang="fr">Fiabiliser les données</name>
+    </element>
+    <element identifier="id-g-satisf" xsi:type="Goal">
+      <name xml:lang="fr">Améliorer la satisfaction des e-commerçants</name>
+    </element>
+    <element identifier="id-g-couts" xsi:type="Goal">
+      <name xml:lang="fr">Réduire les coûts de traitement</name>
+    </element>
+    <element identifier="id-s-dispo" xsi:type="Outcome">
+      <name xml:lang="fr">Connaître la disponibilité des chauffeurs</name>
+    </element>
+    <element identifier="id-s-synchro" xsi:type="Outcome">
+      <name xml:lang="fr">Synchroniser stocks et statuts en temps réel</name>
+    </element>
+    <element identifier="id-s-unifier" xsi:type="Outcome">
+      <name xml:lang="fr">Unifier le vocabulaire et les statuts</name>
+    </element>
+    <element identifier="id-s-ressaisie" xsi:type="Outcome">
+      <name xml:lang="fr">Supprimer la ressaisie des commandes</name>
+    </element>
+    <element identifier="id-s-factauto" xsi:type="Outcome">
+      <name xml:lang="fr">Facturer automatiquement après livraison</name>
+    </element>
+    <element identifier="id-p-integrer" xsi:type="Principle">
+      <name xml:lang="fr">Intégrer plutôt que remplacer</name>
+    </element>
+    <element identifier="id-p-couplage" xsi:type="Principle">
+      <name xml:lang="fr">Couplage faible</name>
+    </element>
+    <element identifier="id-p-modele" xsi:type="Principle">
+      <name xml:lang="fr">Modèle de données commun</name>
+    </element>
+    <element identifier="id-p-maitre" xsi:type="Principle">
+      <name xml:lang="fr">Une seule application maître par donnée</name>
+    </element>
+    <element identifier="id-p-orch" xsi:type="Principle">
+      <name xml:lang="fr">Processus orchestrés</name>
+    </element>
+    <element identifier="id-p-entree" xsi:type="Principle">
+      <name xml:lang="fr">Point d'entrée unique</name>
+    </element>
+    <element identifier="id-app-crm" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">CRM</name>
+    </element>
+    <element identifier="id-do-excel" xsi:type="DataObject">
+      <name xml:lang="fr">Fichiers Excel des commandes clients</name>
+    </element>
+    <element identifier="id-do-client-crm" xsi:type="DataObject">
+      <name xml:lang="fr">Client (CRM)</name>
+    </element>
+    <element identifier="id-do-cmd-crm" xsi:type="DataObject">
+      <name xml:lang="fr">Commande (statut « Confirmée »)</name>
+    </element>
+    <element identifier="id-app-wms" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">WMS (ancien système de gestion d'entrepôt)</name>
+    </element>
+    <element identifier="id-ap-nuit" xsi:type="ApplicationProcess">
+      <name xml:lang="fr">Traitement de nuit : mise à jour des stocks</name>
+    </element>
+    <element identifier="id-do-stock" xsi:type="DataObject">
+      <name xml:lang="fr">Stock</name>
+    </element>
+    <element identifier="id-do-cmd-wms" xsi:type="DataObject">
+      <name xml:lang="fr">Commande ressaisie (statut « Prête »)</name>
+    </element>
+    <element identifier="id-app-planif" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">Planification des tournées (Excel)</name>
+    </element>
+    <element identifier="id-do-tournee" xsi:type="DataObject">
+      <name xml:lang="fr">Tournée (sans lien stock / commandes)</name>
+    </element>
+    <element identifier="id-app-chauff" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">Application chauffeurs</name>
+    </element>
+    <element identifier="id-do-livr" xsi:type="DataObject">
+      <name xml:lang="fr">Livraison (statut « En tournée »)</name>
+    </element>
+    <element identifier="id-app-compta" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">Logiciel de comptabilité et facturation (ancien)</name>
+    </element>
+    <element identifier="id-do-client-fin" xsi:type="DataObject">
+      <name xml:lang="fr">Client ressaisi</name>
+    </element>
+    <element identifier="id-do-cmd-fin" xsi:type="DataObject">
+      <name xml:lang="fr">Commande ressaisie (statut « À facturer »)</name>
+    </element>
+    <element identifier="id-do-facture" xsi:type="DataObject">
+      <name xml:lang="fr">Facture (saisie à la main)</name>
+    </element>
+    <element identifier="id-app-paie" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">Outil de paie et de présence (ancien)</name>
+    </element>
+    <element identifier="id-do-employe" xsi:type="DataObject">
+      <name xml:lang="fr">Employé / Chauffeur</name>
+    </element>
+    <element identifier="id-do-presence" xsi:type="DataObject">
+      <name xml:lang="fr">Présence</name>
+    </element>
+    <element identifier="id-app-gw" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">API Gateway</name>
+    </element>
+    <element identifier="id-ai-api" xsi:type="ApplicationInterface">
+      <name xml:lang="fr">API e-commerçants (commandes, suivi)</name>
+    </element>
+    <element identifier="id-app-camunda" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">Camunda (serveur de workflow)</name>
+    </element>
+    <element identifier="id-ap-p1" xsi:type="ApplicationProcess">
+      <name xml:lang="fr">Processus 1 : Traitement et livraison d'une commande</name>
+    </element>
+    <element identifier="id-ap-p2" xsi:type="ApplicationProcess">
+      <name xml:lang="fr">Processus 2 : Facturation et paiement</name>
+    </element>
+    <element identifier="id-ct-order" xsi:type="ApplicationInterface">
+      <name xml:lang="fr">Contrat OrderService (validateOrder, updateOrderStatus, getOrder)</name>
+    </element>
+    <element identifier="id-ct-stock" xsi:type="ApplicationInterface">
+      <name xml:lang="fr">Contrat StockService (checkStock, reserveItems)</name>
+    </element>
+    <element identifier="id-ct-ship" xsi:type="ApplicationInterface">
+      <name xml:lang="fr">Contrat ShipmentService (scheduleShipment, trackDelivery, confirmDelivery)</name>
+    </element>
+    <element identifier="id-ct-inv" xsi:type="ApplicationInterface">
+      <name xml:lang="fr">Contrat InvoiceService (generateInvoice)</name>
+    </element>
+    <element identifier="id-ct-pay" xsi:type="ApplicationInterface">
+      <name xml:lang="fr">Contrat PaymentService (recordPayment)</name>
+    </element>
+    <element identifier="id-svc-order" xsi:type="ApplicationService">
+      <name xml:lang="fr">OrderService</name>
+    </element>
+    <element identifier="id-svc-stock" xsi:type="ApplicationService">
+      <name xml:lang="fr">StockService</name>
+    </element>
+    <element identifier="id-svc-ship" xsi:type="ApplicationService">
+      <name xml:lang="fr">ShipmentService</name>
+    </element>
+    <element identifier="id-svc-inv" xsi:type="ApplicationService">
+      <name xml:lang="fr">InvoiceService</name>
+    </element>
+    <element identifier="id-svc-pay" xsi:type="ApplicationService">
+      <name xml:lang="fr">PaymentService</name>
+    </element>
+    <element identifier="id-esb-cf" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">ESB Commandes &amp; Finance</name>
+    </element>
+    <element identifier="id-esb-ex" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">ESB Exécution</name>
+    </element>
+    <element identifier="id-cn-crm" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">Connecteur CRM</name>
+    </element>
+    <element identifier="id-ad-fin" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">Adaptateur Finance (fichier / SOAP)</name>
+    </element>
+    <element identifier="id-cn-wms" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">Connecteur WMS</name>
+    </element>
+    <element identifier="id-cn-chauff" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">Connecteur application chauffeurs</name>
+    </element>
+    <element identifier="id-ad-rh" xsi:type="ApplicationComponent">
+      <name xml:lang="fr">Adaptateur RH (cible, hors POC)</name>
+    </element>
+    <element identifier="id-dc-client" xsi:type="DataObject">
+      <name xml:lang="fr">Client</name>
+    </element>
+    <element identifier="id-dc-commande" xsi:type="DataObject">
+      <name xml:lang="fr">Commande</name>
+    </element>
+    <element identifier="id-dc-livraison" xsi:type="DataObject">
+      <name xml:lang="fr">Livraison</name>
+    </element>
+    <element identifier="id-dc-chauffeur" xsi:type="DataObject">
+      <name xml:lang="fr">Chauffeur</name>
+    </element>
+    <element identifier="id-dc-facture" xsi:type="DataObject">
+      <name xml:lang="fr">Facture</name>
+    </element>
+  <element identifier="id-app-bus" xsi:type="ApplicationComponent"><name xml:lang="fr">Bus d'événements (RabbitMQ)</name><documentation xml:lang="fr">Bus dédié aux événements métier. Échange logisphere.events, clé et file livraison.confirmee. Distinct des ESB : publication / abonnement, pas d'appel de service.</documentation></element><element identifier="id-ev-livr" xsi:type="ApplicationEvent"><name xml:lang="fr">Livraison confirmée</name><documentation xml:lang="fr">Publié par ShipmentService quand le chauffeur confirme la livraison (confirmDelivery). Message {type, commandeId, livraisonId, dateLivraison}, corrélé par commandeId.</documentation></element></elements>
+  <relationships>
+    <relationship identifier="id-r-ass-d-contin-g-preserv" source="id-d-contin" target="id-g-preserv" xsi:type="Association"/>
+    <relationship identifier="id-r-ass-d-delais-g-livrer" source="id-d-delais" target="id-g-livrer" xsi:type="Association"/>
+    <relationship identifier="id-r-ass-d-qualite-g-fiab" source="id-d-qualite" target="id-g-fiab" xsi:type="Association"/>
+    <relationship identifier="id-r-ass-d-satisf-g-satisf" source="id-d-satisf" target="id-g-satisf" xsi:type="Association"/>
+    <relationship identifier="id-r-ass-d-rentab-g-couts" source="id-d-rentab" target="id-g-couts" xsi:type="Association"/>
+    <relationship identifier="id-r-rea-s-unifier-g-satisf" source="id-s-unifier" target="id-g-satisf" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-s-ressaisie-g-couts" source="id-s-ressaisie" target="id-g-couts" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-s-dispo-g-livrer" source="id-s-dispo" target="id-g-livrer" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-s-synchro-g-livrer" source="id-s-synchro" target="id-g-livrer" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-s-synchro-g-satisf" source="id-s-synchro" target="id-g-satisf" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-s-unifier-g-fiab" source="id-s-unifier" target="id-g-fiab" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-s-ressaisie-g-satisf" source="id-s-ressaisie" target="id-g-satisf" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-s-factauto-g-couts" source="id-s-factauto" target="id-g-couts" xsi:type="Realization"/>
+    <relationship identifier="id-r-inf-p-couplage-p-integrer" source="id-p-couplage" target="id-p-integrer" xsi:type="Influence" modifier="+"/>
+    <relationship identifier="id-r-inf-p-modele-p-maitre" source="id-p-modele" target="id-p-maitre" xsi:type="Influence" modifier="+"/>
+    <relationship identifier="id-r-rea-p-integrer-g-preserv" source="id-p-integrer" target="id-g-preserv" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-p-couplage-s-synchro" source="id-p-couplage" target="id-s-synchro" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-p-modele-s-unifier" source="id-p-modele" target="id-s-unifier" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-p-maitre-g-fiab" source="id-p-maitre" target="id-g-fiab" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-p-maitre-s-ressaisie" source="id-p-maitre" target="id-s-ressaisie" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-p-orch-s-ressaisie" source="id-p-orch" target="id-s-ressaisie" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-p-orch-s-factauto" source="id-p-orch" target="id-s-factauto" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-p-entree-g-satisf" source="id-p-entree" target="id-g-satisf" xsi:type="Realization"/>
+    <relationship identifier="id-r-acc-a-clients-do-excel" source="id-a-clients" target="id-do-excel" xsi:type="Access" accessType="Write"/>
+    <relationship identifier="id-r-acc-app-crm-do-excel" source="id-app-crm" target="id-do-excel" xsi:type="Access" accessType="Read"/>
+    <relationship identifier="id-r-acc-app-crm-do-client-crm" source="id-app-crm" target="id-do-client-crm" xsi:type="Access" accessType="ReadWrite"/>
+    <relationship identifier="id-r-acc-app-crm-do-cmd-crm" source="id-app-crm" target="id-do-cmd-crm" xsi:type="Access" accessType="ReadWrite"/>
+    <relationship identifier="id-r-ass-app-wms-ap-nuit" source="id-app-wms" target="id-ap-nuit" xsi:type="Assignment"/>
+    <relationship identifier="id-r-acc-ap-nuit-do-stock" source="id-ap-nuit" target="id-do-stock" xsi:type="Access" accessType="Write"/>
+    <relationship identifier="id-r-acc-app-wms-do-cmd-wms" source="id-app-wms" target="id-do-cmd-wms" xsi:type="Access" accessType="ReadWrite"/>
+    <relationship identifier="id-r-acc-app-planif-do-tournee" source="id-app-planif" target="id-do-tournee" xsi:type="Access" accessType="ReadWrite"/>
+    <relationship identifier="id-r-acc-app-chauff-do-livr" source="id-app-chauff" target="id-do-livr" xsi:type="Access" accessType="ReadWrite"/>
+    <relationship identifier="id-r-acc-app-compta-do-client-fin" source="id-app-compta" target="id-do-client-fin" xsi:type="Access" accessType="ReadWrite"/>
+    <relationship identifier="id-r-acc-app-compta-do-cmd-fin" source="id-app-compta" target="id-do-cmd-fin" xsi:type="Access" accessType="ReadWrite"/>
+    <relationship identifier="id-r-acc-app-compta-do-facture" source="id-app-compta" target="id-do-facture" xsi:type="Access" accessType="ReadWrite"/>
+    <relationship identifier="id-r-acc-app-paie-do-employe" source="id-app-paie" target="id-do-employe" xsi:type="Access" accessType="ReadWrite"/>
+    <relationship identifier="id-r-acc-app-paie-do-presence" source="id-app-paie" target="id-do-presence" xsi:type="Access" accessType="ReadWrite"/>
+    <relationship identifier="id-r-ser-ai-api-a-clients" source="id-ai-api" target="id-a-clients" xsi:type="Serving"/>
+    <relationship identifier="id-r-com-app-gw-ai-api" source="id-app-gw" target="id-ai-api" xsi:type="Composition"/>
+    <relationship identifier="id-r-ser-app-camunda-app-gw" source="id-app-camunda" target="id-app-gw" xsi:type="Serving">
+      <name xml:lang="fr">démarrer une commande (Processus 1)</name>
+    </relationship>
+    <relationship identifier="id-r-ass-app-camunda-ap-p1" source="id-app-camunda" target="id-ap-p1" xsi:type="Assignment"/>
+    <relationship identifier="id-r-ass-app-camunda-ap-p2" source="id-app-camunda" target="id-ap-p2" xsi:type="Assignment"/>
+    <relationship identifier="id-r-ser-ct-ship-ap-p1" source="id-ct-ship" target="id-ap-p1" xsi:type="Serving"/>
+    <relationship identifier="id-r-ser-ct-stock-ap-p1" source="id-ct-stock" target="id-ap-p1" xsi:type="Serving"/>
+    <relationship identifier="id-r-ser-ct-order-ap-p1" source="id-ct-order" target="id-ap-p1" xsi:type="Serving"/>
+    <relationship identifier="id-r-ser-ct-order-ap-p2" source="id-ct-order" target="id-ap-p2" xsi:type="Serving"/>
+    <relationship identifier="id-r-ser-ct-inv-ap-p2" source="id-ct-inv" target="id-ap-p2" xsi:type="Serving"/>
+    <relationship identifier="id-r-ser-ct-pay-ap-p2" source="id-ct-pay" target="id-ap-p2" xsi:type="Serving"/>
+    <relationship identifier="id-r-com-esb-cf-ct-order" source="id-esb-cf" target="id-ct-order" xsi:type="Composition"/>
+    <relationship identifier="id-r-com-esb-cf-ct-inv" source="id-esb-cf" target="id-ct-inv" xsi:type="Composition"/>
+    <relationship identifier="id-r-com-esb-cf-ct-pay" source="id-esb-cf" target="id-ct-pay" xsi:type="Composition"/>
+    <relationship identifier="id-r-com-esb-ex-ct-stock" source="id-esb-ex" target="id-ct-stock" xsi:type="Composition"/>
+    <relationship identifier="id-r-com-esb-ex-ct-ship" source="id-esb-ex" target="id-ct-ship" xsi:type="Composition"/>
+    <relationship identifier="id-r-com-esb-cf-cn-crm" source="id-esb-cf" target="id-cn-crm" xsi:type="Composition"/>
+    <relationship identifier="id-r-com-esb-cf-ad-fin" source="id-esb-cf" target="id-ad-fin" xsi:type="Composition"/>
+    <relationship identifier="id-r-com-esb-ex-cn-wms" source="id-esb-ex" target="id-cn-wms" xsi:type="Composition"/>
+    <relationship identifier="id-r-com-esb-ex-cn-chauff" source="id-esb-ex" target="id-cn-chauff" xsi:type="Composition"/>
+    <relationship identifier="id-r-com-esb-ex-ad-rh" source="id-esb-ex" target="id-ad-rh" xsi:type="Composition"/>
+    <relationship identifier="id-r-rea-app-crm-svc-order" source="id-app-crm" target="id-svc-order" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-app-wms-svc-stock" source="id-app-wms" target="id-svc-stock" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-app-chauff-svc-ship" source="id-app-chauff" target="id-svc-ship" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-app-compta-svc-inv" source="id-app-compta" target="id-svc-inv" xsi:type="Realization"/>
+    <relationship identifier="id-r-rea-app-compta-svc-pay" source="id-app-compta" target="id-svc-pay" xsi:type="Realization"/>
+    <relationship identifier="id-r-ser-svc-order-cn-crm" source="id-svc-order" target="id-cn-crm" xsi:type="Serving"/>
+    <relationship identifier="id-r-ser-svc-stock-cn-wms" source="id-svc-stock" target="id-cn-wms" xsi:type="Serving"/>
+    <relationship identifier="id-r-ser-svc-ship-cn-chauff" source="id-svc-ship" target="id-cn-chauff" xsi:type="Serving"/>
+    <relationship identifier="id-r-ser-svc-inv-ad-fin" source="id-svc-inv" target="id-ad-fin" xsi:type="Serving"/>
+    <relationship identifier="id-r-ser-svc-pay-ad-fin" source="id-svc-pay" target="id-ad-fin" xsi:type="Serving"/>
+    <relationship identifier="id-r-ser-app-paie-ad-rh" source="id-app-paie" target="id-ad-rh" xsi:type="Serving"/>
+  <relationship identifier="id-r-ser-ct-order-app-gw" source="id-ct-order" target="id-app-gw" xsi:type="Serving"><name xml:lang="fr">consulter le statut (getOrder), sans workflow</name></relationship><relationship identifier="id-r-tri-svc-ship-ev-livr" source="id-svc-ship" target="id-ev-livr" xsi:type="Triggering"><name xml:lang="fr">publie</name></relationship><relationship identifier="id-r-ass-ev-livr-app-bus" source="id-ev-livr" target="id-app-bus" xsi:type="Association"><name xml:lang="fr">transporté par</name></relationship><relationship identifier="id-r-ser-app-bus-esb-ex" source="id-app-bus" target="id-esb-ex" xsi:type="Serving"><name xml:lang="fr">consomme la file livraison.confirmee</name></relationship><relationship identifier="id-r-flo-esb-ex-app-camunda" source="id-esb-ex" target="id-app-camunda" xsi:type="Flow"><name xml:lang="fr">transmet « Livraison confirmée » (message BPMN, clé commandeId)</name></relationship><relationship identifier="id-r-tri-ev-livr-ap-p1" source="id-ev-livr" target="id-ap-p1" xsi:type="Triggering"><name xml:lang="fr">fin de l'attente</name></relationship><relationship identifier="id-r-tri-ev-livr-ap-p2" source="id-ev-livr" target="id-ap-p2" xsi:type="Triggering"><name xml:lang="fr">démarre</name></relationship><relationship identifier="id-r-flo-ad-fin-app-camunda" source="id-ad-fin" target="id-app-camunda" xsi:type="Flow"><name xml:lang="fr">événements Finance (facture validée, paiement enregistré)</name></relationship><relationship identifier="id-r-acc-app-crm-dc-client-w" source="id-app-crm" target="id-dc-client" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-crm-dc-commande-w" source="id-app-crm" target="id-dc-commande" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-chauff-dc-livraison-w" source="id-app-chauff" target="id-dc-livraison" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-paie-dc-chauffeur-w" source="id-app-paie" target="id-dc-chauffeur" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-compta-dc-facture-w" source="id-app-compta" target="id-dc-facture" xsi:type="Access" accessType="Write"/></relationships>
+  <views>
+    <diagrams>
+      <view identifier="id-view-unifiee" xsi:type="Diagram">
+        <name xml:lang="fr">Vue unifiée : moteurs, objectifs et principes</name>
+        <node identifier="id-n-unifiee-d-contin" x="38" y="15" w="185" h="67" xsi:type="Element" elementRef="id-d-contin">
+          <style>
+            <fillColor r="235" g="235" b="247"/>
+          </style>
+        </node>
+        <node identifier="id-n-unifiee-d-delais" x="288" y="15" w="185" h="67" xsi:type="Element" elementRef="id-d-delais">
+          <style>
+            <fillColor r="235" g="235" b="247"/>
+          </style>
+        </node>
+        <node identifier="id-n-unifiee-d-qualite" x="538" y="15" w="185" h="67" xsi:type="Element" elementRef="id-d-qualite">
+          <style>
+            <fillColor r="235" g="235" b="247"/>
+          </style>
+        </node>
+        <node identifier="id-n-unifiee-d-satisf" x="788" y="15" w="185" h="67" xsi:type="Element" elementRef="id-d-satisf">
+          <style>
+            <fillColor r="235" g="235" b="247"/>
+          </style>
+        </node>
+        <node identifier="id-n-unifiee-d-rentab" x="1038" y="15" w="185" h="67" xsi:type="Element" elementRef="id-d-rentab">
+          <style>
+            <fillColor r="235" g="235" b="247"/>
+          </style>
+        </node>
+        <node identifier="id-n-unifiee-g-preserv" x="38" y="190" w="185" h="67" xsi:type="Element" elementRef="id-g-preserv"/>
+        <node identifier="id-n-unifiee-g-livrer" x="288" y="190" w="185" h="67" xsi:type="Element" elementRef="id-g-livrer"/>
+        <node identifier="id-n-unifiee-g-fiab" x="538" y="190" w="185" h="67" xsi:type="Element" elementRef="id-g-fiab"/>
+        <node identifier="id-n-unifiee-g-satisf" x="788" y="190" w="185" h="67" xsi:type="Element" elementRef="id-g-satisf"/>
+        <node identifier="id-n-unifiee-g-couts" x="1038" y="190" w="185" h="67" xsi:type="Element" elementRef="id-g-couts"/>
+        <node identifier="id-n-unifiee-s-dispo" x="163" y="390" w="185" h="67" xsi:type="Element" elementRef="id-s-dispo"/>
+        <node identifier="id-n-unifiee-s-synchro" x="413" y="390" w="185" h="67" xsi:type="Element" elementRef="id-s-synchro"/>
+        <node identifier="id-n-unifiee-s-unifier" x="663" y="390" w="185" h="67" xsi:type="Element" elementRef="id-s-unifier"/>
+        <node identifier="id-n-unifiee-s-ressaisie" x="913" y="390" w="185" h="67" xsi:type="Element" elementRef="id-s-ressaisie"/>
+        <node identifier="id-n-unifiee-s-factauto" x="1163" y="390" w="185" h="67" xsi:type="Element" elementRef="id-s-factauto"/>
+        <node identifier="id-n-unifiee-p-integrer" x="32" y="590" w="185" h="67" xsi:type="Element" elementRef="id-p-integrer"/>
+        <node identifier="id-n-unifiee-p-couplage" x="250" y="590" w="185" h="67" xsi:type="Element" elementRef="id-p-couplage"/>
+        <node identifier="id-n-unifiee-p-modele" x="487" y="590" w="185" h="67" xsi:type="Element" elementRef="id-p-modele"/>
+        <node identifier="id-n-unifiee-p-maitre" x="725" y="590" w="185" h="67" xsi:type="Element" elementRef="id-p-maitre"/>
+        <node identifier="id-n-unifiee-p-orch" x="962" y="590" w="185" h="67" xsi:type="Element" elementRef="id-p-orch"/>
+        <node identifier="id-n-unifiee-p-entree" x="1200" y="590" w="185" h="67" xsi:type="Element" elementRef="id-p-entree"/>
+        <connection identifier="id-c-unifiee-r-ass-d-contin-g-preserv" xsi:type="Relationship" relationshipRef="id-r-ass-d-contin-g-preserv" source="id-n-unifiee-d-contin" target="id-n-unifiee-g-preserv"/>
+        <connection identifier="id-c-unifiee-r-ass-d-delais-g-livrer" xsi:type="Relationship" relationshipRef="id-r-ass-d-delais-g-livrer" source="id-n-unifiee-d-delais" target="id-n-unifiee-g-livrer"/>
+        <connection identifier="id-c-unifiee-r-ass-d-qualite-g-fiab" xsi:type="Relationship" relationshipRef="id-r-ass-d-qualite-g-fiab" source="id-n-unifiee-d-qualite" target="id-n-unifiee-g-fiab"/>
+        <connection identifier="id-c-unifiee-r-ass-d-satisf-g-satisf" xsi:type="Relationship" relationshipRef="id-r-ass-d-satisf-g-satisf" source="id-n-unifiee-d-satisf" target="id-n-unifiee-g-satisf"/>
+        <connection identifier="id-c-unifiee-r-ass-d-rentab-g-couts" xsi:type="Relationship" relationshipRef="id-r-ass-d-rentab-g-couts" source="id-n-unifiee-d-rentab" target="id-n-unifiee-g-couts"/>
+        <connection identifier="id-c-unifiee-r-agg-g-satisf-s-unifier" xsi:type="Relationship" relationshipRef="id-r-rea-s-unifier-g-satisf" source="id-n-unifiee-s-unifier" target="id-n-unifiee-g-satisf"/>
+        <connection identifier="id-c-unifiee-r-agg-g-couts-s-ressaisie" xsi:type="Relationship" relationshipRef="id-r-rea-s-ressaisie-g-couts" source="id-n-unifiee-s-ressaisie" target="id-n-unifiee-g-couts"/>
+        <connection identifier="id-c-unifiee-r-rea-s-dispo-g-livrer" xsi:type="Relationship" relationshipRef="id-r-rea-s-dispo-g-livrer" source="id-n-unifiee-s-dispo" target="id-n-unifiee-g-livrer"/>
+        <connection identifier="id-c-unifiee-r-rea-s-synchro-g-livrer" xsi:type="Relationship" relationshipRef="id-r-rea-s-synchro-g-livrer" source="id-n-unifiee-s-synchro" target="id-n-unifiee-g-livrer"/>
+        <connection identifier="id-c-unifiee-r-rea-s-synchro-g-satisf" xsi:type="Relationship" relationshipRef="id-r-rea-s-synchro-g-satisf" source="id-n-unifiee-s-synchro" target="id-n-unifiee-g-satisf"/>
+        <connection identifier="id-c-unifiee-r-rea-s-unifier-g-fiab" xsi:type="Relationship" relationshipRef="id-r-rea-s-unifier-g-fiab" source="id-n-unifiee-s-unifier" target="id-n-unifiee-g-fiab"/>
+        <connection identifier="id-c-unifiee-r-rea-s-ressaisie-g-satisf" xsi:type="Relationship" relationshipRef="id-r-rea-s-ressaisie-g-satisf" source="id-n-unifiee-s-ressaisie" target="id-n-unifiee-g-satisf"/>
+        <connection identifier="id-c-unifiee-r-rea-s-factauto-g-couts" xsi:type="Relationship" relationshipRef="id-r-rea-s-factauto-g-couts" source="id-n-unifiee-s-factauto" target="id-n-unifiee-g-couts"/>
+        <connection identifier="id-c-unifiee-r-inf-p-couplage-p-integrer" xsi:type="Relationship" relationshipRef="id-r-inf-p-couplage-p-integrer" source="id-n-unifiee-p-couplage" target="id-n-unifiee-p-integrer"/>
+        <connection identifier="id-c-unifiee-r-inf-p-modele-p-maitre" xsi:type="Relationship" relationshipRef="id-r-inf-p-modele-p-maitre" source="id-n-unifiee-p-modele" target="id-n-unifiee-p-maitre"/>
+        <connection identifier="id-c-unifiee-r-rea-p-integrer-g-preserv" xsi:type="Relationship" relationshipRef="id-r-rea-p-integrer-g-preserv" source="id-n-unifiee-p-integrer" target="id-n-unifiee-g-preserv"/>
+        <connection identifier="id-c-unifiee-r-rea-p-couplage-s-synchro" xsi:type="Relationship" relationshipRef="id-r-rea-p-couplage-s-synchro" source="id-n-unifiee-p-couplage" target="id-n-unifiee-s-synchro"/>
+        <connection identifier="id-c-unifiee-r-rea-p-modele-s-unifier" xsi:type="Relationship" relationshipRef="id-r-rea-p-modele-s-unifier" source="id-n-unifiee-p-modele" target="id-n-unifiee-s-unifier"/>
+        <connection identifier="id-c-unifiee-r-rea-p-maitre-g-fiab" xsi:type="Relationship" relationshipRef="id-r-rea-p-maitre-g-fiab" source="id-n-unifiee-p-maitre" target="id-n-unifiee-g-fiab">
+          <bendpoint x="631" y="548"/>
+        </connection>
+        <connection identifier="id-c-unifiee-r-rea-p-maitre-s-ressaisie" xsi:type="Relationship" relationshipRef="id-r-rea-p-maitre-s-ressaisie" source="id-n-unifiee-p-maitre" target="id-n-unifiee-s-ressaisie"/>
+        <connection identifier="id-c-unifiee-r-rea-p-orch-s-ressaisie" xsi:type="Relationship" relationshipRef="id-r-rea-p-orch-s-ressaisie" source="id-n-unifiee-p-orch" target="id-n-unifiee-s-ressaisie"/>
+        <connection identifier="id-c-unifiee-r-rea-p-orch-s-factauto" xsi:type="Relationship" relationshipRef="id-r-rea-p-orch-s-factauto" source="id-n-unifiee-p-orch" target="id-n-unifiee-s-factauto"/>
+        <connection identifier="id-c-unifiee-r-rea-p-entree-g-satisf" xsi:type="Relationship" relationshipRef="id-r-rea-p-entree-g-satisf" source="id-n-unifiee-p-entree" target="id-n-unifiee-g-satisf">
+          <bendpoint x="1293" y="528"/>
+          <bendpoint x="881" y="528"/>
+        </connection>
+      </view>
+      <view identifier="id-view-app-avant" xsi:type="Diagram">
+        <name xml:lang="fr">Vue applicative statique : AVANT urbanisation (AS-IS)</name>
+        <node identifier="id-n-app-avant-a-clients" x="115" y="15" w="190" h="55" xsi:type="Element" elementRef="id-a-clients"/>
+        <node identifier="id-g-app-avant-ventes" x="30" y="95" w="360" h="375" xsi:type="Container">
+          <label xml:lang="fr">Ventes</label>
+          <style>
+            <fillColor r="210" g="215" b="215"/>
+          </style>
+          <node identifier="id-n-app-avant-do-excel" x="70" y="135" w="280" h="55" xsi:type="Element" elementRef="id-do-excel"/>
+          <node identifier="id-n-app-avant-app-crm" x="115" y="255" w="190" h="65" xsi:type="Element" elementRef="id-app-crm"/>
+          <node identifier="id-n-app-avant-do-client-crm" x="45" y="380" w="150" h="62" xsi:type="Element" elementRef="id-do-client-crm"/>
+          <node identifier="id-n-app-avant-do-cmd-crm" x="210" y="380" w="165" h="62" xsi:type="Element" elementRef="id-do-cmd-crm"/>
+        </node>
+        <node identifier="id-g-app-avant-logistique" x="410" y="95" w="760" h="375" xsi:type="Container">
+          <label xml:lang="fr">Logistique</label>
+          <style>
+            <fillColor r="210" g="215" b="215"/>
+          </style>
+          <node identifier="id-g-app-avant-entrepots" x="425" y="120" w="375" h="345" xsi:type="Container">
+            <label xml:lang="fr">Entrepôts</label>
+            <style>
+              <fillColor r="210" g="215" b="215"/>
+            </style>
+            <node identifier="id-n-app-avant-app-wms" x="440" y="255" w="165" h="65" xsi:type="Element" elementRef="id-app-wms"/>
+            <node identifier="id-n-app-avant-ap-nuit" x="645" y="255" w="145" h="65" xsi:type="Element" elementRef="id-ap-nuit"/>
+            <node identifier="id-n-app-avant-do-cmd-wms" x="440" y="380" w="180" h="62" xsi:type="Element" elementRef="id-do-cmd-wms"/>
+            <node identifier="id-n-app-avant-do-stock" x="635" y="380" w="155" h="62" xsi:type="Element" elementRef="id-do-stock"/>
+          </node>
+          <node identifier="id-g-app-avant-transport" x="815" y="120" w="340" h="345" xsi:type="Container">
+            <label xml:lang="fr">Transport</label>
+            <style>
+              <fillColor r="210" g="215" b="215"/>
+            </style>
+            <node identifier="id-n-app-avant-app-planif" x="830" y="255" w="150" h="65" xsi:type="Element" elementRef="id-app-planif"/>
+            <node identifier="id-n-app-avant-app-chauff" x="995" y="255" w="145" h="65" xsi:type="Element" elementRef="id-app-chauff"/>
+            <node identifier="id-n-app-avant-do-tournee" x="830" y="380" w="150" h="62" xsi:type="Element" elementRef="id-do-tournee"/>
+            <node identifier="id-n-app-avant-do-livr" x="995" y="380" w="145" h="62" xsi:type="Element" elementRef="id-do-livr"/>
+          </node>
+        </node>
+        <node identifier="id-g-app-avant-finance" x="1190" y="95" w="400" h="375" xsi:type="Container">
+          <label xml:lang="fr">Finance</label>
+          <style>
+            <fillColor r="210" g="215" b="215"/>
+          </style>
+          <node identifier="id-n-app-avant-app-compta" x="1250" y="255" w="280" h="65" xsi:type="Element" elementRef="id-app-compta"/>
+          <node identifier="id-n-app-avant-do-client-fin" x="1203" y="380" w="118" h="78" xsi:type="Element" elementRef="id-do-client-fin"/>
+          <node identifier="id-n-app-avant-do-cmd-fin" x="1331" y="380" w="120" h="78" xsi:type="Element" elementRef="id-do-cmd-fin"/>
+          <node identifier="id-n-app-avant-do-facture" x="1461" y="380" w="118" h="78" xsi:type="Element" elementRef="id-do-facture"/>
+        </node>
+        <node identifier="id-g-app-avant-ressources-humaines" x="1610" y="95" w="270" h="375" xsi:type="Container">
+          <label xml:lang="fr">Ressources Humaines</label>
+          <style>
+            <fillColor r="210" g="215" b="215"/>
+          </style>
+          <node identifier="id-n-app-avant-app-paie" x="1640" y="255" w="210" h="65" xsi:type="Element" elementRef="id-app-paie"/>
+          <node identifier="id-n-app-avant-do-employe" x="1625" y="380" w="118" h="62" xsi:type="Element" elementRef="id-do-employe"/>
+          <node identifier="id-n-app-avant-do-presence" x="1752" y="380" w="115" h="62" xsi:type="Element" elementRef="id-do-presence"/>
+        </node>
+        <connection identifier="id-c-app-avant-r-acc-a-clients-do-excel" xsi:type="Relationship" relationshipRef="id-r-acc-a-clients-do-excel" source="id-n-app-avant-a-clients" target="id-n-app-avant-do-excel"/>
+        <connection identifier="id-c-app-avant-r-acc-app-crm-do-excel" xsi:type="Relationship" relationshipRef="id-r-acc-app-crm-do-excel" source="id-n-app-avant-app-crm" target="id-n-app-avant-do-excel"/>
+        <connection identifier="id-c-app-avant-r-acc-app-crm-do-client-crm" xsi:type="Relationship" relationshipRef="id-r-acc-app-crm-do-client-crm" source="id-n-app-avant-app-crm" target="id-n-app-avant-do-client-crm"/>
+        <connection identifier="id-c-app-avant-r-acc-app-crm-do-cmd-crm" xsi:type="Relationship" relationshipRef="id-r-acc-app-crm-do-cmd-crm" source="id-n-app-avant-app-crm" target="id-n-app-avant-do-cmd-crm"/>
+        <connection identifier="id-c-app-avant-r-ass-app-wms-ap-nuit" xsi:type="Relationship" relationshipRef="id-r-ass-app-wms-ap-nuit" source="id-n-app-avant-app-wms" target="id-n-app-avant-ap-nuit"/>
+        <connection identifier="id-c-app-avant-r-acc-ap-nuit-do-stock" xsi:type="Relationship" relationshipRef="id-r-acc-ap-nuit-do-stock" source="id-n-app-avant-ap-nuit" target="id-n-app-avant-do-stock"/>
+        <connection identifier="id-c-app-avant-r-acc-app-wms-do-cmd-wms" xsi:type="Relationship" relationshipRef="id-r-acc-app-wms-do-cmd-wms" source="id-n-app-avant-app-wms" target="id-n-app-avant-do-cmd-wms"/>
+        <connection identifier="id-c-app-avant-r-acc-app-planif-do-tournee" xsi:type="Relationship" relationshipRef="id-r-acc-app-planif-do-tournee" source="id-n-app-avant-app-planif" target="id-n-app-avant-do-tournee"/>
+        <connection identifier="id-c-app-avant-r-acc-app-chauff-do-livr" xsi:type="Relationship" relationshipRef="id-r-acc-app-chauff-do-livr" source="id-n-app-avant-app-chauff" target="id-n-app-avant-do-livr"/>
+        <connection identifier="id-c-app-avant-r-acc-app-compta-do-client-fin" xsi:type="Relationship" relationshipRef="id-r-acc-app-compta-do-client-fin" source="id-n-app-avant-app-compta" target="id-n-app-avant-do-client-fin"/>
+        <connection identifier="id-c-app-avant-r-acc-app-compta-do-cmd-fin" xsi:type="Relationship" relationshipRef="id-r-acc-app-compta-do-cmd-fin" source="id-n-app-avant-app-compta" target="id-n-app-avant-do-cmd-fin"/>
+        <connection identifier="id-c-app-avant-r-acc-app-compta-do-facture" xsi:type="Relationship" relationshipRef="id-r-acc-app-compta-do-facture" source="id-n-app-avant-app-compta" target="id-n-app-avant-do-facture"/>
+        <connection identifier="id-c-app-avant-r-acc-app-paie-do-employe" xsi:type="Relationship" relationshipRef="id-r-acc-app-paie-do-employe" source="id-n-app-avant-app-paie" target="id-n-app-avant-do-employe"/>
+        <connection identifier="id-c-app-avant-r-acc-app-paie-do-presence" xsi:type="Relationship" relationshipRef="id-r-acc-app-paie-do-presence" source="id-n-app-avant-app-paie" target="id-n-app-avant-do-presence"/>
+      </view>
+      <view identifier="id-view-app-apres" xsi:type="Diagram">
+        <name xml:lang="fr">Vue applicative statique : APRÈS urbanisation (TO-BE)</name>
+        <node identifier="id-n-app-apres-a-clients" x="30" y="20" w="180" h="50" xsi:type="Element" elementRef="id-a-clients"/>
+        <node identifier="id-n-app-apres-ai-api" x="30" y="90" w="180" h="60" xsi:type="Element" elementRef="id-ai-api"/>
+        <node identifier="id-n-app-apres-app-gw" x="30" y="170" w="180" h="65" xsi:type="Element" elementRef="id-app-gw"/>
+        <node identifier="id-n-app-apres-app-camunda" x="470" y="20" w="1390" h="230" xsi:type="Element" elementRef="id-app-camunda">
+          <node identifier="id-n-app-apres-ap-p1" x="500" y="110" w="320" h="90" xsi:type="Element" elementRef="id-ap-p1"/>
+          <node identifier="id-n-app-apres-ap-p2" x="1360" y="110" w="320" h="90" xsi:type="Element" elementRef="id-ap-p2"/>
+        </node>
+        <node identifier="id-n-app-apres-esb-ex" x="40" y="330" w="800" h="290" xsi:type="Element" elementRef="id-esb-ex">
+          <node identifier="id-n-app-apres-ct-ship" x="60" y="375" w="360" h="80" xsi:type="Element" elementRef="id-ct-ship"/>
+          <node identifier="id-n-app-apres-ct-stock" x="460" y="375" w="360" h="80" xsi:type="Element" elementRef="id-ct-stock"/>
+          <node identifier="id-n-app-apres-cn-chauff" x="60" y="520" w="240" h="70" xsi:type="Element" elementRef="id-cn-chauff"/>
+          <node identifier="id-n-app-apres-cn-wms" x="310" y="520" w="240" h="70" xsi:type="Element" elementRef="id-cn-wms"/>
+          <node identifier="id-n-app-apres-ad-rh" x="575" y="520" w="230" h="70" xsi:type="Element" elementRef="id-ad-rh"/>
+        </node>
+        <node identifier="id-n-app-apres-esb-cf" x="1140" y="330" w="720" h="290" xsi:type="Element" elementRef="id-esb-cf">
+          <node identifier="id-n-app-apres-ct-order" x="1160" y="375" w="220" h="80" xsi:type="Element" elementRef="id-ct-order"/>
+          <node identifier="id-n-app-apres-ct-inv" x="1400" y="375" w="210" h="80" xsi:type="Element" elementRef="id-ct-inv"/>
+          <node identifier="id-n-app-apres-ct-pay" x="1630" y="375" w="210" h="80" xsi:type="Element" elementRef="id-ct-pay"/>
+          <node identifier="id-n-app-apres-cn-crm" x="1160" y="520" w="300" h="70" xsi:type="Element" elementRef="id-cn-crm"/>
+          <node identifier="id-n-app-apres-ad-fin" x="1540" y="520" w="300" h="70" xsi:type="Element" elementRef="id-ad-fin"/>
+        </node>
+        <node identifier="id-g-app-apres-logistique" x="40" y="660" w="520" h="230" xsi:type="Container">
+          <label xml:lang="fr">Logistique</label>
+          <style>
+            <fillColor r="210" g="215" b="215"/>
+          </style>
+          <node identifier="id-n-app-apres-svc-ship" x="60" y="700" w="240" h="60" xsi:type="Element" elementRef="id-svc-ship"/>
+          <node identifier="id-n-app-apres-svc-stock" x="310" y="700" w="240" h="60" xsi:type="Element" elementRef="id-svc-stock"/>
+          <node identifier="id-n-app-apres-app-chauff" x="60" y="800" w="240" h="70" xsi:type="Element" elementRef="id-app-chauff"><style><fillColor r="255" g="255" b="255"/></style></node>
+          <node identifier="id-n-app-apres-app-wms" x="310" y="800" w="240" h="70" xsi:type="Element" elementRef="id-app-wms"><style><fillColor r="255" g="255" b="255"/></style></node>
+        </node>
+        <node identifier="id-g-app-apres-rh" x="565" y="660" w="285" h="230" xsi:type="Container">
+          <label xml:lang="fr">RH (hors POC, inchangé)</label>
+          <style>
+            <fillColor r="210" g="215" b="215"/>
+          </style>
+          <node identifier="id-n-app-apres-app-paie" x="575" y="800" w="230" h="70" xsi:type="Element" elementRef="id-app-paie"><style><fillColor r="255" g="255" b="255"/></style></node>
+        </node>
+        <node identifier="id-g-app-apres-ventes" x="1140" y="660" w="340" h="230" xsi:type="Container">
+          <label xml:lang="fr">Ventes</label>
+          <style>
+            <fillColor r="210" g="215" b="215"/>
+          </style>
+          <node identifier="id-n-app-apres-svc-order" x="1160" y="700" w="300" h="60" xsi:type="Element" elementRef="id-svc-order"/>
+          <node identifier="id-n-app-apres-app-crm" x="1160" y="800" w="300" h="70" xsi:type="Element" elementRef="id-app-crm"><style><fillColor r="255" g="255" b="255"/></style></node>
+        </node>
+        <node identifier="id-g-app-apres-fin" x="1500" y="660" w="360" h="230" xsi:type="Container">
+          <label xml:lang="fr">Finance (application ancienne inchangée)</label>
+          <style>
+            <fillColor r="210" g="215" b="215"/>
+          </style>
+          <node identifier="id-n-app-apres-svc-inv" x="1520" y="700" w="160" h="60" xsi:type="Element" elementRef="id-svc-inv"/>
+          <node identifier="id-n-app-apres-svc-pay" x="1690" y="700" w="160" h="60" xsi:type="Element" elementRef="id-svc-pay"/>
+          <node identifier="id-n-app-apres-app-compta" x="1540" y="800" w="300" h="70" xsi:type="Element" elementRef="id-app-compta"><style><fillColor r="255" g="255" b="255"/></style></node>
+        </node>
+        <node identifier="id-g-app-apres-dc" x="40" y="920" w="1820" h="120" xsi:type="Container">
+          <label xml:lang="fr">Modèle de données commun = format d'échange des messages (ESB et bus d'événements)</label>
+          <style>
+            <fillColor r="210" g="215" b="215"/>
+          </style>
+          <node identifier="id-n-app-apres-dc-client" x="1160" y="960" w="140" h="60" xsi:type="Element" elementRef="id-dc-client"/>
+          <node identifier="id-n-app-apres-dc-commande" x="1320" y="960" w="140" h="60" xsi:type="Element" elementRef="id-dc-commande"/>
+          <node identifier="id-n-app-apres-dc-livraison" x="60" y="960" w="240" h="60" xsi:type="Element" elementRef="id-dc-livraison"/>
+          <node identifier="id-n-app-apres-dc-chauffeur" x="575" y="960" w="230" h="60" xsi:type="Element" elementRef="id-dc-chauffeur"/>
+          <node identifier="id-n-app-apres-dc-facture" x="1540" y="960" w="300" h="60" xsi:type="Element" elementRef="id-dc-facture"/>
+        </node>
+        <node identifier="id-n-app-apres-app-bus" x="895" y="375" w="190" h="80" xsi:type="Element" elementRef="id-app-bus"/><node identifier="id-n-app-apres-ev-livr" x="895" y="520" w="190" h="70" xsi:type="Element" elementRef="id-ev-livr"/><node identifier="id-n-app-apres-legende" x="870" y="660" w="250" h="230" xsi:type="Label"><label xml:lang="fr">Légende. Blanc : applications conservées, où restent les règles métier. Couleur par défaut : composants construits (API Gateway, ESB, connecteurs, adaptateurs, Camunda, bus d'événements). Camunda porte l'ordre des étapes ; les ESB ne font que la médiation (routage, transformation, protocole ; cours ch. 3, slide 19). Trait plein : appel de service ; pointillé : flux ou événement ; en rouge : le chemin des événements (bus dédié, publication / abonnement). Flèche vers un objet de données : l'application maître qui l'écrit.</label><style><fillColor r="255" g="255" b="225"/></style></node><connection identifier="id-c-app-apres-r-ser-ai-api-a-clients" xsi:type="Relationship" relationshipRef="id-r-ser-ai-api-a-clients" source="id-n-app-apres-ai-api" target="id-n-app-apres-a-clients"/>
+        <connection identifier="id-c-app-apres-r-com-app-gw-ai-api" xsi:type="Relationship" relationshipRef="id-r-com-app-gw-ai-api" source="id-n-app-apres-app-gw" target="id-n-app-apres-ai-api"/>
+        <connection identifier="id-c-app-apres-r-ser-app-camunda-app-gw" xsi:type="Relationship" relationshipRef="id-r-ser-app-camunda-app-gw" source="id-n-app-apres-app-camunda" target="id-n-app-apres-app-gw">
+          <bendpoint x="440" y="202"/></connection>
+        <connection identifier="id-c-app-apres-r-ser-ct-ship-ap-p1" xsi:type="Relationship" relationshipRef="id-r-ser-ct-ship-ap-p1" source="id-n-app-apres-ct-ship" target="id-n-app-apres-ap-p1"/>
+        <connection identifier="id-c-app-apres-r-ser-ct-stock-ap-p1" xsi:type="Relationship" relationshipRef="id-r-ser-ct-stock-ap-p1" source="id-n-app-apres-ct-stock" target="id-n-app-apres-ap-p1"/>
+        <connection identifier="id-c-app-apres-r-ser-ct-order-ap-p1" xsi:type="Relationship" relationshipRef="id-r-ser-ct-order-ap-p1" source="id-n-app-apres-ct-order" target="id-n-app-apres-ap-p1"/>
+        <connection identifier="id-c-app-apres-r-ser-ct-order-ap-p2" xsi:type="Relationship" relationshipRef="id-r-ser-ct-order-ap-p2" source="id-n-app-apres-ct-order" target="id-n-app-apres-ap-p2"/>
+        <connection identifier="id-c-app-apres-r-ser-ct-inv-ap-p2" xsi:type="Relationship" relationshipRef="id-r-ser-ct-inv-ap-p2" source="id-n-app-apres-ct-inv" target="id-n-app-apres-ap-p2"/>
+        <connection identifier="id-c-app-apres-r-ser-ct-pay-ap-p2" xsi:type="Relationship" relationshipRef="id-r-ser-ct-pay-ap-p2" source="id-n-app-apres-ct-pay" target="id-n-app-apres-ap-p2"/>
+        <connection identifier="id-c-app-apres-r-rea-app-crm-svc-order" xsi:type="Relationship" relationshipRef="id-r-rea-app-crm-svc-order" source="id-n-app-apres-app-crm" target="id-n-app-apres-svc-order"/>
+        <connection identifier="id-c-app-apres-r-rea-app-wms-svc-stock" xsi:type="Relationship" relationshipRef="id-r-rea-app-wms-svc-stock" source="id-n-app-apres-app-wms" target="id-n-app-apres-svc-stock"/>
+        <connection identifier="id-c-app-apres-r-rea-app-chauff-svc-ship" xsi:type="Relationship" relationshipRef="id-r-rea-app-chauff-svc-ship" source="id-n-app-apres-app-chauff" target="id-n-app-apres-svc-ship"/>
+        <connection identifier="id-c-app-apres-r-rea-app-compta-svc-inv" xsi:type="Relationship" relationshipRef="id-r-rea-app-compta-svc-inv" source="id-n-app-apres-app-compta" target="id-n-app-apres-svc-inv"/>
+        <connection identifier="id-c-app-apres-r-rea-app-compta-svc-pay" xsi:type="Relationship" relationshipRef="id-r-rea-app-compta-svc-pay" source="id-n-app-apres-app-compta" target="id-n-app-apres-svc-pay"/>
+        <connection identifier="id-c-app-apres-r-ser-svc-order-cn-crm" xsi:type="Relationship" relationshipRef="id-r-ser-svc-order-cn-crm" source="id-n-app-apres-svc-order" target="id-n-app-apres-cn-crm"/>
+        <connection identifier="id-c-app-apres-r-ser-svc-stock-cn-wms" xsi:type="Relationship" relationshipRef="id-r-ser-svc-stock-cn-wms" source="id-n-app-apres-svc-stock" target="id-n-app-apres-cn-wms"/>
+        <connection identifier="id-c-app-apres-r-ser-svc-ship-cn-chauff" xsi:type="Relationship" relationshipRef="id-r-ser-svc-ship-cn-chauff" source="id-n-app-apres-svc-ship" target="id-n-app-apres-cn-chauff"/>
+        <connection identifier="id-c-app-apres-r-ser-svc-inv-ad-fin" xsi:type="Relationship" relationshipRef="id-r-ser-svc-inv-ad-fin" source="id-n-app-apres-svc-inv" target="id-n-app-apres-ad-fin"/>
+        <connection identifier="id-c-app-apres-r-ser-svc-pay-ad-fin" xsi:type="Relationship" relationshipRef="id-r-ser-svc-pay-ad-fin" source="id-n-app-apres-svc-pay" target="id-n-app-apres-ad-fin"/>
+        <connection identifier="id-c-app-apres-r-ser-app-paie-ad-rh" xsi:type="Relationship" relationshipRef="id-r-ser-app-paie-ad-rh" source="id-n-app-apres-app-paie" target="id-n-app-apres-ad-rh"/>
+      <connection identifier="id-c-app-apres-r-ser-ct-order-app-gw" xsi:type="Relationship" relationshipRef="id-r-ser-ct-order-app-gw" source="id-n-app-apres-ct-order" target="id-n-app-apres-app-gw"><bendpoint x="1240" y="315"/><bendpoint x="120" y="315"/></connection><connection identifier="id-c-app-apres-r-tri-svc-ship-ev-livr" xsi:type="Relationship" relationshipRef="id-r-tri-svc-ship-ev-livr" source="id-n-app-apres-svc-ship" target="id-n-app-apres-ev-livr"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="270" y="640"/><bendpoint x="990" y="640"/></connection><connection identifier="id-c-app-apres-r-ass-ev-livr-app-bus" xsi:type="Relationship" relationshipRef="id-r-ass-ev-livr-app-bus" source="id-n-app-apres-ev-livr" target="id-n-app-apres-app-bus"><style><lineColor r="200" g="0" b="0"/></style></connection><connection identifier="id-c-app-apres-r-ser-app-bus-esb-ex" xsi:type="Relationship" relationshipRef="id-r-ser-app-bus-esb-ex" source="id-n-app-apres-app-bus" target="id-n-app-apres-esb-ex"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="868" y="487"/></connection><connection identifier="id-c-app-apres-r-flo-esb-ex-app-camunda" xsi:type="Relationship" relationshipRef="id-r-flo-esb-ex-app-camunda" source="id-n-app-apres-esb-ex" target="id-n-app-apres-app-camunda"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="440" y="290"/></connection><connection identifier="id-c-app-apres-r-tri-ev-livr-ap-p1" xsi:type="Relationship" relationshipRef="id-r-tri-ev-livr-ap-p1" source="id-n-app-apres-ev-livr" target="id-n-app-apres-ap-p1"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="1105" y="555"/><bendpoint x="1105" y="170"/></connection><connection identifier="id-c-app-apres-r-tri-ev-livr-ap-p2" xsi:type="Relationship" relationshipRef="id-r-tri-ev-livr-ap-p2" source="id-n-app-apres-ev-livr" target="id-n-app-apres-ap-p2"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="1120" y="575"/><bendpoint x="1120" y="230"/></connection><connection identifier="id-c-app-apres-r-flo-ad-fin-app-camunda" xsi:type="Relationship" relationshipRef="id-r-flo-ad-fin-app-camunda" source="id-n-app-apres-ad-fin" target="id-n-app-apres-app-camunda"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="1960" y="555"/><bendpoint x="1960" y="135"/></connection><connection identifier="id-c-app-apres-acc-app-crm-dc-client-w" xsi:type="Relationship" relationshipRef="id-r-acc-app-crm-dc-client-w" source="id-n-app-apres-app-crm" target="id-n-app-apres-dc-client"/><connection identifier="id-c-app-apres-acc-app-crm-dc-commande-w" xsi:type="Relationship" relationshipRef="id-r-acc-app-crm-dc-commande-w" source="id-n-app-apres-app-crm" target="id-n-app-apres-dc-commande"/><connection identifier="id-c-app-apres-acc-app-chauff-dc-livraison-w" xsi:type="Relationship" relationshipRef="id-r-acc-app-chauff-dc-livraison-w" source="id-n-app-apres-app-chauff" target="id-n-app-apres-dc-livraison"/><connection identifier="id-c-app-apres-acc-app-paie-dc-chauffeur-w" xsi:type="Relationship" relationshipRef="id-r-acc-app-paie-dc-chauffeur-w" source="id-n-app-apres-app-paie" target="id-n-app-apres-dc-chauffeur"/><connection identifier="id-c-app-apres-acc-app-compta-dc-facture-w" xsi:type="Relationship" relationshipRef="id-r-acc-app-compta-dc-facture-w" source="id-n-app-apres-app-compta" target="id-n-app-apres-dc-facture"/></view>
+    </diagrams>
+  </views>
+</model>
