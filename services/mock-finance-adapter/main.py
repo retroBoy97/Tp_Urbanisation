@@ -9,7 +9,7 @@ app = create_app("Finance adapter (mock)")
 factures: dict[str, FactureGeneree] = {}
 
 
-@app.post("/factures", status_code=201)
+@app.post("/factures", status_code=201, operation_id="generateInvoice")
 def create_invoice(demande: DemandeFacture) -> FactureGeneree:
     """Create an invoice, or return the existing one if this order was already invoiced.
 
@@ -27,7 +27,7 @@ def create_invoice(demande: DemandeFacture) -> FactureGeneree:
     return facture
 
 
-@app.post("/paiements", status_code=201, responses={404: {"model": Erreur}})
+@app.post("/paiements", status_code=201, operation_id="recordPayment", responses={404: {"model": Erreur}})
 def save_payment(demande: DemandePaiement) -> PaiementEnregistre:
     """Save a payment if it fully settles a known invoice.
 
