@@ -30,6 +30,17 @@ All commands are run from the `services/` folder.
 
 On first start, the databases are created from the `db.sql` files with their initial data: merchants `SHOP-12` and `SHOP-7`, and five products in stock (`SKU-ECRAN-27` is out of stock).
 
+## End-to-end scenario
+
+`demo_flow.py` runs one order through both processes, from creation to `PAYEE`, and prints each step. It needs Python 3.12 with `httpx` and `pika` (`pip install httpx==0.29.0 pika==1.5.0`).
+
+```bash
+python demo_flow.py            # nominal scenario
+python demo_flow.py --errors   # also shows rejected requests (unknown merchant, out of stock, skipped status, unknown order)
+```
+
+Service addresses default to `localhost` and can be changed with `ORDER_URL`, `STOCK_URL`, `SHIPMENT_URL`, `INVOICE_URL`, `PAYMENT_URL` and `RABBITMQ_URL`. The script exits with code `0` if every step succeeded and `1` otherwise.
+
 ## Endpoints
 
 Each service exposes an interactive documentation page (Swagger UI) where every operation can be tested from the browser.
