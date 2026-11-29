@@ -1,14 +1,10 @@
 """StockService: checks and reserves products in the warehouse. Owns the stock tables of BD Logistique."""
-import os
-
-from psycopg.rows import namedtuple_row
-from psycopg_pool import ConnectionPool
-
-from common.models import ArticleQuantite, Erreur, ReservationStock, ResultatVerification
-from common.service import ApiError, create_app
+from common.database import create_pool
+from common.models import ArticleQuantite, ReservationStock, ResultatVerification
+from common.service import ApiError, create_app, error_doc
 
 app = create_app("StockService")
-pool = ConnectionPool(os.environ["DATABASE_URL"], kwargs={"row_factory": namedtuple_row})
+pool = create_pool(app)
 
 
 def find_missing(conn, articles: list[ArticleQuantite], lock: bool = False) -> list[str]:
@@ -43,7 +39,7 @@ def check_stock(demande: ReservationStock) -> ResultatVerification:
 
 
 @app.post("/stock/reservations", status_code=201, operation_id="reserveItems",
-          responses={409: {"model": Erreur}})
+          responses={409: error_doc("STOCK_INSUFFISANT", "Stock insuffisant : SKU-ECRAN-27")})
 def reserve_items(demande: ReservationStock) -> ReservationStock:
     """Set an order's products aside and decrease the available stock.
 
