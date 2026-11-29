@@ -7,20 +7,28 @@
 | Merchant: sends the order. With `--via-gateway`, to the API Gateway (`POST :8000/commandes`, plain order JSON), as in the target architecture; otherwise straight to Camunda (`POST /engine-rest/process-definition/key/traitement-livraison-commande/start`) | The merchant, through the API Gateway (Kong, Maher) |
 | Warehouse: completes the user task *Préparer le colis* | The warehouse manager, in Tasklist |
 | Driver: confirms the delivery (`POST /livraisons/{livraisonId}/confirmation` on ShipmentService) | The driver app |
-| **[TEMPORARY]** forwards `LivraisonConfirmee` to Camunda (`POST /engine-rest/message`, `all: true`) | ESB Exécution, reading the RabbitMQ queue (Maher) |
+| **[TEMPORARY]** forwards `LivraisonConfirmee` to Camunda (`POST /engine-rest/message`, `all: true`) | ESB Exécution, reading the RabbitMQ queue (Maher): **built**, switch this role off with `--no-forward` |
 | **[TEMPORARY]** sends `FactureValidee` and `PaiementEnregistre` | The accounting application + Finance adapter (Saidi), through ESB Commandes & Finance (Maher) |
 
-The two TEMPORARY roles exist only until those components run. Switch them off with `--no-forward` and `--no-finance-events`: the script then waits for the real components to send the messages.
+The TEMPORARY roles exist only until those components run. Switch them off with `--no-forward` and `--no-finance-events`: the script then waits for the real components to send the messages.
+
+> **When ESB Exécution's broker listener runs, always use `--no-forward`.** Otherwise the event reaches Camunda twice (from the listener and from the script): the second copy finds Process 1 already ended and, because of `all: true`, starts a second Process 2 for the same order. The script then stops with "2 instances of Process 2".
 
 ## Prerequisites
 
 - The services running (`services/`: `docker compose up -d --build`) and Camunda running (`camunda/`: `docker compose up -d --build`).
+- **Camunda calls the two Mule ESBs by default** (ESB Commandes & Finance on 8082, ESB Exécution on 8081, both running in Anypoint Studio). To test without the ESBs, start Camunda in direct mode, where it calls the services on 8001 to 8005:
+  ```bash
+  cd camunda && docker compose -f docker-compose.yml -f docker-compose.direct.yml up -d
+  ```
+- For `--via-gateway`: the API Gateway running (`api-gateway/`: `docker compose up -d`).
 - Python 3.10+ with `httpx` (`pip install httpx==0.29.0`).
-- **Reset both stacks together.** Order numbers restart at `CMD-1` after a services reset, and would collide with old Camunda instances that have the same business key. The script stops with a clear message if it detects this.
+- **Reset both stacks together.** Order numbers restart at `CMD-1` after a services reset, and would collide with old Camunda instances that have the same business key. The script stops with a clear message if it detects this. Add `-f docker-compose.yml -f docker-compose.direct.yml` to the Camunda command for direct mode.
   ```bash
   cd services && docker compose down -v && docker compose up -d
   cd ../camunda && docker compose down -v && docker compose up -d
   ```
+- **Before ESB Exécution's broker listener starts for the first time, purge the `livraison.confirmee` queue** (RabbitMQ dashboard → Queues → Purge). Events left there by earlier runs would otherwise be forwarded and start duplicate Process 2 instances.
 
 ## Run
 
@@ -32,17 +40,17 @@ python camunda/run_scenario.py --errors   # also the two refusal paths of Proces
 | Option | Effect |
 |---|---|
 | `--errors` | Also runs an unknown merchant (`SHOP-99` → end *Commande refusée*) and an out-of-stock product (`SKU-ECRAN-27` → end *Stock insuffisant*) |
-| `--no-forward` | Does not forward `LivraisonConfirmee`; waits for ESB Exécution to do it |
+| `--no-forward` | Does not forward `LivraisonConfirmee`; waits for ESB Exécution's broker listener to do it. Required whenever the listener runs |
 | `--no-finance-events` | Does not send the Finance events; waits for the Finance side |
 | `--pause-before-invoice` | Pauses before invoicing so a service can be stopped; incidents are then reported and the script waits for Retry in Cockpit |
 | `--via-gateway` | Sends every order to the API Gateway (`api-gateway/`: `docker compose up -d`) instead of Camunda. The Gateway's answer does not contain the order number yet (it is assigned by *Valider la commande*, which runs just after), so the script finds the new Process 1 instance in Camunda. Run one scenario at a time in this mode |
 
 Addresses default to `localhost` and can be changed with `CAMUNDA_URL`, `ORDER_URL`, `SHIPMENT_URL` and `GATEWAY_URL` (default `http://localhost:8000`). Exit code `0` means every step succeeded.
 
-To route all of Camunda's calls through the two Mule ESBs (ESB Commandes & Finance on port 8082, ESB Exécution on port 8081) instead of calling the services directly, start Camunda with the override file:
+Full target chain (Gateway → Camunda → 2 ESBs → services, event through the broker listener; only the Finance events are still sent by the script):
 
 ```bash
-cd camunda && docker compose -f docker-compose.yml -f docker-compose.esb.yml up -d
+python camunda/run_scenario.py --via-gateway --no-forward --errors
 ```
 
 ## Sample output (2026-11-29, fresh stacks)
