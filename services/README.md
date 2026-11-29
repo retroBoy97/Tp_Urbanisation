@@ -98,7 +98,7 @@ When a delivery is confirmed, ShipmentService publishes the `LivraisonConfirmee`
 | Payload | `{"type": "LivraisonConfirmee", "commandeId": "CMD-1", "livraisonId": "LIV-1", "dateLivraison": "..."}` |
 | Schema | [`contracts/livraison-confirmee.json`](../contracts/livraison-confirmee.json) |
 
-The consumer reads the `livraison.confirmee` queue and correlates each message with its process instance using `commandeId`. Waiting messages can be inspected in the RabbitMQ dashboard (**Queues** → `livraison.confirmee` → **Get messages**). If the broker is unreachable, `confirmDelivery` returns `502 BROKER_INDISPONIBLE`, the delivery stays `PLANIFIEE`, and the call can be retried.
+ESB Exécution reads the `livraison.confirmee` queue, correlates each message with its process instance using `commandeId`, and forwards it to Camunda as a message event. Waiting messages can be inspected in the RabbitMQ dashboard (**Queues** → `livraison.confirmee` → **Get messages**). If the broker is unreachable, `confirmDelivery` returns `502 BROKER_INDISPONIBLE`, the delivery stays `PLANIFIEE`, and the call can be retried.
 
 ## Configuration
 

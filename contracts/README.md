@@ -68,7 +68,7 @@ Every service exposes `GET /health` → `{"status": "ok"}`.
 | Property | Value |
 |---|---|
 | Publisher | ShipmentService |
-| Consumer | Camunda, correlated by `commandeId` |
+| Consumer | ESB Exécution, correlated by `commandeId` (forwards the event to Camunda as a message event) |
 | Broker | Default: RabbitMQ (to be confirmed with the broker owner) |
 | Exchange | `logisphere.events` (topic, durable) |
 | Routing key | `livraison.confirmee` |
