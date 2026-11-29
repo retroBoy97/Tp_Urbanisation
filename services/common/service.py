@@ -31,7 +31,7 @@ def create_app(name: str) -> FastAPI:
     Returns:
         FastAPI: the app, ready to receive the service's endpoints
     """
-    app = FastAPI(title=name, responses={422: {"model": Erreur}})
+    app = FastAPI(title=name, version="1.0.0", responses={422: {"model": Erreur}})
 
     @app.exception_handler(ApiError)
     async def api_error(_, e: ApiError):
@@ -59,7 +59,7 @@ def create_app(name: str) -> FastAPI:
         field = ".".join(str(x) for x in err["loc"][1:])
         return JSONResponse(status_code=422, content={"erreur": "DONNEES_INVALIDES", "message": f"{field} : {err['msg'].removeprefix('Value error, ')}"})
 
-    @app.get("/health")
+    @app.get("/health", operation_id="health")
     def health():
         """Check that the service is running.
 
