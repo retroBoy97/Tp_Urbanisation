@@ -1,13 +1,13 @@
 """InvoiceService: generates invoices in the legacy accounting application, through the Finance adapter."""
 from common.adapter import call_adapter
-from common.models import DemandeFacture, Erreur, FactureGeneree
-from common.service import create_app
+from common.models import DemandeFacture, FactureGeneree
+from common.service import create_app, error_doc
 
 app = create_app("InvoiceService")
 
 
 @app.post("/factures", status_code=201, operation_id="generateInvoice",
-          responses={502: {"model": Erreur}})
+          responses={502: error_doc("ADAPTATEUR_INDISPONIBLE", "Adaptateur Finance injoignable")})
 def generate_invoice(demande: DemandeFacture) -> FactureGeneree:
     """Create the invoice of a delivered order.
 
