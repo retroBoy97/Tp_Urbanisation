@@ -1,0 +1,127 @@
+# LogiSphere – Information System Urbanisation
+
+## 1. Overview
+
+LogiSphere is a logistics company serving e-commerce merchants: it stores their products, prepares and delivers their orders, then invoices them. Its information system grew department by department (Sales, Logistics, Finance, HR), leaving each application isolated: orders are re-entered by hand, statuses are inconsistent from one tool to another, and invoices are produced manually after delivery.
+
+The project applies an **urbanisation** approach, following the TOGAF ADM method and ArchiMate notation, to move this system to a target architecture that keeps the existing applications while making them communicate:
+
+- a single entry point for merchants (**API Gateway**);
+- business processes chained automatically by an **orchestration server** (Camunda);
+- applications connected through **two ESBs** (Execution, Orders & Finance) using a **common data format**;
+- a **broker** for business events such as *Livraison confirmée*;
+- one master application per data item and a single, unified order status cycle.
+
+The architecture work (baseline, target, business processes, application and data views) is documented in the project report. The current phase is the **technical validation (proof of concept)**: implementing the two target processes, *Order fulfilment and delivery* and *Invoicing and payment*, on real middleware, with components deployed on separate machines and communicating during a live request.
+
+## 2. Repository structure
+
+```
+Tp_Lilia/
+├── README.md
+├── Docs/                          Project report and task assignment
+├── contracts/                     Interface definitions of the services
+│   ├── README.md                  Conventions, identifiers, status cycle, messages, errors
+│   ├── *-service.yaml             OpenAPI description of each service
+│   ├── finance-adapter.yaml       Interface expected from the Finance adapter
+│   └── livraison-confirmee.json   JSON Schema of the delivery event
+└── services/                      Implementation of the five business services
+    ├── docker-compose.yml         Runs the services, databases and broker
+    ├── export_contracts.py        Generates the contracts from the code
+    ├── demo_flow.py               End-to-end scenario, from order to payment
+    ├── common/                    Shared message models, error format and adapter client
+    ├── order-service/             Orders (BD Ventes)
+    ├── stock-service/             Stock and reservations (BD Logistique)
+    ├── shipment-service/          Deliveries and the Livraison confirmée event (BD Logistique)
+    ├── invoice-service/           Invoicing through the Finance adapter
+    ├── payment-service/           Payments through the Finance adapter
+    └── mock-finance-adapter/      Temporary Finance adapter for testing (see 3.8)
+```
+
+## 3. Step 1 – Business services and data contracts
+
+### 3.1 Goal
+
+This step implements the five services required by the two processes and defines the data conventions shared by the whole system: message formats, identifiers, status cycle, errors and events. The following steps (orchestration in Camunda, ESB routing, Finance adapter, multi-machine deployment) are built on top of these services and contracts.
+
+### 3.2 `Docs/`
+
+The project report from the previous phase and the division of tasks between team members.
+
+### 3.3 `contracts/`
+
+The formal definition of every exchange with the services. It is language-neutral and can be used directly by Mule, Camunda or any other tool.
+
+| File | Role |
+|---|---|
+| `README.md` | Single reference for the conventions: identifier formats (`CMD-1`, `LIV-1`, `FAC-1`), order status cycle, endpoints and operation names, message fields, error codes, event and configuration variables |
+| `order-service.yaml`, `stock-service.yaml`, `shipment-service.yaml`, `invoice-service.yaml`, `payment-service.yaml` | OpenAPI 3.1 description of each service: endpoints, request and response bodies, validation rules and possible errors. They can be imported into Mule or opened in Swagger UI. |
+| `finance-adapter.yaml` | The interface the Finance adapter must expose to InvoiceService and PaymentService |
+| `livraison-confirmee.json` | JSON Schema of the *LivraisonConfirmee* event, published on the broker when a delivery is confirmed and consumed by Camunda to start invoicing |
+
+These files are generated from the code by `services/export_contracts.py` (see 3.7), so they always match the implementation.
+
+### 3.4 `services/` – the five services
+
+| Service | Port | Role |
+|---|---|---|
+| **OrderService** | 8001 | Receives and validates merchant orders, manages their status through the unified cycle (`RECUE` → … → `PAYEE`) and exposes order tracking. |
+| **StockService** | 8002 | Checks product availability and reserves the products of an order, all or nothing. |
+| **ShipmentService** | 8003 | Plans and tracks deliveries; when a delivery is confirmed, it publishes the *LivraisonConfirmee* event. |
+| **InvoiceService** | 8004 | Generates the invoice of a delivered order in the legacy accounting application, through the Finance adapter. |
+| **PaymentService** | 8005 | Records a merchant's payment in the legacy accounting application, through the Finance adapter. |
+
+`common/` holds the code shared by all services: the message models (single source of the contracts), the common error format and the Finance adapter client. `mock-finance-adapter/` provides a temporary implementation of the adapter interface, so the invoicing and payment services can run before the real adapter is connected (see 3.8).
+
+Each service folder follows the same structure:
+
+| File | Role |
+|---|---|
+| `<name>_service.py` | The service code: its HTTP endpoints and business rules |
+| `requirements.txt` | The Python libraries the service needs |
+| `Dockerfile` | Builds the service's container image, so it runs identically on any machine |
+| `db.sql` | Creates the tables the service owns, the database user allowed to write them, and initial data (Order, Stock and Shipment only; Invoice and Payment store their data in the accounting application) |
+
+### 3.5 `demo_flow.py`
+
+Runs the complete scenario for one test order: creation, stock reservation, delivery planning and confirmation, invoicing and payment, ending with the order in status `PAYEE`. It plays the orchestrator's role and is used to validate the services and to demonstrate the effect of running the processes.
+
+### 3.6 `docker-compose.yml`
+
+Starts the whole system with a single command: the five services, the mock Finance adapter, the two databases (BD Ventes, BD Logistique) initialised from the `db.sql` files, and the RabbitMQ broker. Containers restart automatically on failure and data persists across restarts.
+
+```bash
+cd services
+docker compose up -d --build                      # start
+docker compose down -v && docker compose up -d    # reset to the initial data
+```
+
+### 3.7 `export_contracts.py`
+
+**Role.** Generates every file in `contracts/` from the services' code: the six OpenAPI descriptions and the JSON Schema of the *LivraisonConfirmee* event.
+
+**Purpose.** The message models (`common/models.py`) and the endpoints are the single source of truth. Writing the contracts by hand would let them drift from the implementation, for example a field renamed in the code but not in the contract, and the drift would only appear at integration time, in the ESB or in Camunda. Generating them guarantees that what the team integrates against is exactly what the services accept and return.
+
+**How it works.** For each service, the script loads its FastAPI application without starting it: no database, broker or network connection is opened. It then exports the API description generated by FastAPI, keeping only the essentials (summaries, operation names, error responses), and writes it as YAML. The event schema is produced directly from the `LivraisonConfirmee` model.
+
+**Workflow.** The script is a development tool. It is not deployed and plays no part at runtime.
+
+1. A message or endpoint changes, for example a new field is added to `LivraisonConfirmee` in `common/models.py`.
+2. The developer regenerates the contracts:
+   ```bash
+   python services/export_contracts.py
+   ```
+3. The updated files in `contracts/` are committed together with the code change, so the diff shows exactly what changed in the interface.
+4. Teammates pull the repository and update their side: the ESB routes re-import the OpenAPI files, and the Camunda message event reads the new event schema.
+
+### 3.8 Temporary components
+
+Some elements exist only so the services can be tested before the rest of the architecture is in place. Each one must be replaced by the component defined in the task division, built by the responsible team member:
+
+| Temporary element | Replaced by | Responsible |
+|---|---|---|
+| `mock-finance-adapter/`: in-memory stand-in for the Finance adapter | The real Finance adapter (file or SOAP) and the simulated legacy accounting application with its BD Finance | Saidi |
+| `demo_flow.py` and manual calls: the steps are chained by hand, playing the orchestrator's role | The two processes modelled in BPMN and executed by Camunda, including the *Livraison confirmée* message event | Chedli (BPMN), Iyed (linking the processes to the services) |
+| Direct calls to the services' ports | Calls routed through the API Gateway and the two Mule ESBs | Maher |
+| RabbitMQ container in `docker-compose.yml`, default broker configuration | The broker chosen and configured for the event bus | Maher |
+| Single-machine `docker-compose.yml` | Deployment of the services, ESBs, Camunda, broker and databases on separate machines | Yassine |
