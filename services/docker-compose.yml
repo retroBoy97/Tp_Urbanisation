@@ -1,0 +1,105 @@
+# LogiSphere services: everything on one machine.
+#   Start:  docker compose up -d --build
+#   Reset:  docker compose down -v && docker compose up -d
+# Demo passwords only.
+
+name: logisphere
+
+services:
+  pg-ventes:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bd_ventes
+      POSTGRES_USER: order_user
+      POSTGRES_PASSWORD: order_pwd
+    volumes:
+      - ./order-service/db.sql:/docker-entrypoint-initdb.d/01-order.sql:ro,z
+      - ventes-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "order_user", "-d", "bd_ventes"]
+      interval: 2s
+      retries: 30
+
+  pg-logistique:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bd_logistique
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin_pwd
+    volumes:
+      - ./stock-service/db.sql:/docker-entrypoint-initdb.d/01-stock.sql:ro,z
+      - ./shipment-service/db.sql:/docker-entrypoint-initdb.d/02-shipment.sql:ro,z
+      - logistique-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "admin", "-d", "bd_logistique"]
+      interval: 2s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    restart: unless-stopped
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      retries: 30
+
+  order-service:
+    build: { context: ., dockerfile: order-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["8001:8001"]
+    environment:
+      DATABASE_URL: postgresql://order_user:order_pwd@pg-ventes:5432/bd_ventes
+    depends_on:
+      pg-ventes: { condition: service_healthy }
+
+  stock-service:
+    build: { context: ., dockerfile: stock-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["8002:8002"]
+    environment:
+      DATABASE_URL: postgresql://stock_user:stock_pwd@pg-logistique:5432/bd_logistique
+    depends_on:
+      pg-logistique: { condition: service_healthy }
+
+  shipment-service:
+    build: { context: ., dockerfile: shipment-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["8003:8003"]
+    environment:
+      DATABASE_URL: postgresql://shipment_user:shipment_pwd@pg-logistique:5432/bd_logistique
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+    depends_on:
+      pg-logistique: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  invoice-service:
+    build: { context: ., dockerfile: invoice-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["8004:8004"]
+    environment:
+      FINANCE_ADAPTER_URL: http://finance-adapter:8090
+
+  payment-service:
+    build: { context: ., dockerfile: payment-service/Dockerfile }
+    restart: unless-stopped
+    ports: ["8005:8005"]
+    environment:
+      FINANCE_ADAPTER_URL: http://finance-adapter:8090
+
+  finance-adapter:
+    build: { context: ., dockerfile: mock-finance-adapter/Dockerfile }
+    restart: unless-stopped
+    ports: ["8090:8090"]
+
+volumes:
+  ventes-data:
+  logistique-data:
+  rabbitmq-data:
