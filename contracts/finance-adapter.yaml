@@ -1,0 +1,205 @@
+openapi: 3.1.0
+info:
+  title: Finance adapter (mock)
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      summary: Health
+      description: Check that the service is running.
+      operationId: health
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+  /factures:
+    post:
+      summary: Create Invoice
+      description: Create an invoice, or return the existing one if this order was already invoiced.
+      operationId: generateInvoice
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandeFacture'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FactureGeneree'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+  /paiements:
+    post:
+      summary: Save Payment
+      description: Save a payment if it fully settles a known invoice.
+      operationId: recordPayment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandePaiement'
+        required: true
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaiementEnregistre'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+components:
+  schemas:
+    DemandeFacture:
+      properties:
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        montant:
+          type: number
+          exclusiveMinimum: 0.0
+          examples:
+          - 59.9
+      type: object
+      required:
+      - commandeId
+      - montant
+      title: DemandeFacture
+      description: Asks to invoice a delivered order for a given amount.
+    DemandePaiement:
+      properties:
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        factureId:
+          type: string
+          pattern: ^FAC-\d+$
+          examples:
+          - FAC-031
+        referencePaiement:
+          type: string
+          minLength: 1
+          examples:
+          - VIR-2026-0042
+        montant:
+          type: number
+          exclusiveMinimum: 0.0
+          examples:
+          - 59.9
+      type: object
+      required:
+      - commandeId
+      - factureId
+      - referencePaiement
+      - montant
+      title: DemandePaiement
+      description: Records a payment received from a merchant for an invoice.
+    Erreur:
+      properties:
+        erreur:
+          type: string
+          enum:
+          - INTROUVABLE
+          - STOCK_INSUFFISANT
+          - TRANSITION_INVALIDE
+          - DONNEES_INVALIDES
+          - ADAPTATEUR_INDISPONIBLE
+          - BROKER_INDISPONIBLE
+        message:
+          type: string
+      type: object
+      required:
+      - erreur
+      - message
+      title: Erreur
+      description: 'The single error format returned by every service:
+
+        a code machines can test, and a message people can read.'
+    FactureGeneree:
+      properties:
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        montant:
+          type: number
+          exclusiveMinimum: 0.0
+          examples:
+          - 59.9
+        type:
+          type: string
+          const: FactureGeneree
+          default: FactureGeneree
+        factureId:
+          type: string
+          pattern: ^FAC-\d+$
+          examples:
+          - FAC-031
+      type: object
+      required:
+      - commandeId
+      - montant
+      - factureId
+      title: FactureGeneree
+      description: 'Confirms the invoice was created in the accounting system,
+
+        with the invoice number it was given.'
+    PaiementEnregistre:
+      properties:
+        commandeId:
+          type: string
+          pattern: ^CMD-\d+$
+          examples:
+          - CMD-824
+        factureId:
+          type: string
+          pattern: ^FAC-\d+$
+          examples:
+          - FAC-031
+        referencePaiement:
+          type: string
+          minLength: 1
+          examples:
+          - VIR-2026-0042
+        montant:
+          type: number
+          exclusiveMinimum: 0.0
+          examples:
+          - 59.9
+        type:
+          type: string
+          const: PaiementEnregistre
+          default: PaiementEnregistre
+      type: object
+      required:
+      - commandeId
+      - factureId
+      - referencePaiement
+      - montant
+      title: PaiementEnregistre
+      description: Confirms the payment was saved in the accounting system.
