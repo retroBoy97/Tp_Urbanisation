@@ -2,20 +2,12 @@
 
 This document explains, for each team member, what they need from the **services and data contracts step** (Step 1), where to find it, and which files matter for their task. It follows the task division in `Docs/Assigned_Tasks.pdf` and the order in `Docs/Timeline_Dependencies.pdf`.
 
-**Task swap:** Kraiem implemented the services, the databases and the common JSON message model (originally Iyed's task). Iyed takes over linking the services through the processes (originally Kraiem's task).
-
-**Place in the timeline:** this step covers the T2 deliverables that the other components depend on (API/JSON contracts, database schemas, event) and the services part of T3. The T3 work of Chedli, Maher and Saidi can now start in parallel, followed by T4 (deployment and integration).
-
-**Placeholders.** To test the services before the other components exist, some temporary elements were added. They are **not** the final deliverables, and their owners must build the real versions themselves:
+**Placeholders.** To test the services before the other components exist, some temporary elements were added. They are **NOT** the final deliverables, and their owners must build the real versions themselves:
 
 | Placeholder | Owner |
 |---|---|
 | In-memory mock of the Finance adapter (`services/mock-finance-adapter/`) | 🚨 [Saidi](#-saidi) |
 | RabbitMQ container and default broker configuration | 🚨 [Maher](#-maher) |
-| `demo_flow.py` chaining the services by hand, in place of Camunda | 🚨 [Chedli](#-chedli), 🚨 [Iyed](#-iyed) |
-| `demo_flow.py` running the demo scenario with direct calls, without the Gateway or Camunda | 🚨 [Dhia](#-dhia) |
-| Single-machine `docker-compose.yml` | 🚨 [Yassine](#-yassine) |
-| Repository README and structure | 🚨 [Refka](#-refka) |
 
 **Read first:** [`README.md`](README.md) (overview), [`services/README.md`](services/README.md) (how to run, call order, configuration) and [`contracts/README.md`](contracts/README.md) (message formats, identifiers, errors).
 
@@ -45,7 +37,7 @@ This document explains, for each team member, what they need from the **services
 
 ---
 
-## 🚨 Chedli
+## Chedli
 **Task:** model the two processes in Camunda (BPMN), with the *Livraison confirmée* message event.
 
 **Needs from the services step**
@@ -64,14 +56,9 @@ This document explains, for each team member, what they need from the **services
 - Process 2 takes the order's `montantTotal` (returned by `validateOrder` or `getOrder`) for `generateInvoice`, and the returned `factureId` for `recordPayment`.
 - `reserveItems`, `scheduleShipment` and `confirmDelivery` can be retried safely, so Camunda retries are allowed on those tasks.
 
-**Placeholder: the orchestration**
-- *What was done:* `services/demo_flow.py` calls the services in the order of the two processes and sets the statuses itself.
-- *Why:* to validate the services end to end before Camunda exists.
-- *To build yourself:* the two BPMN processes executed by Camunda. `demo_flow.py` is a reference for the order of the steps only; it is not part of the final system.
-
 ---
 
-## 🚨 Iyed
+## Iyed
 **Task:** implement both processes by linking Camunda to the services (task swapped with Kraiem).
 
 **Needs from the services step**
@@ -86,8 +73,6 @@ This document explains, for each team member, what they need from the **services
 **Points for the linking**
 - Something must read the `livraison.confirmee` queue and correlate each message with the waiting Camunda process (by `commandeId`). Agree with Chedli and Maher on who implements this bridge.
 - Every error has the same JSON shape `{"erreur", "message"}`, so one error handler covers all services.
-
-**Placeholder:** see 🚨 [Chedli](#-chedli). `demo_flow.py` replaces the linking until Camunda is wired.
 
 ---
 
@@ -114,7 +99,7 @@ This document explains, for each team member, what they need from the **services
 
 ---
 
-## 🚨 Yassine
+## Yassine
 **Task:** deploy the services, ESBs, Camunda, broker and databases on separate machines and show that they communicate during a request.
 
 **Needs from the services step**
@@ -133,14 +118,9 @@ This document explains, for each team member, what they need from the **services
 - Every service logs the caller's IP, which proves that requests come from another machine.
 - On Linux, every machine needs the one-time `docker` group step (`services/README.md` → *Requirements*).
 
-**Placeholder: the single-machine compose file**
-- *What was done:* `services/docker-compose.yml` runs everything on one machine.
-- *Why:* to build and test the services as a whole.
-- *To build yourself:* the multi-machine deployment (for example one compose file per machine in `/deployment`) with the addresses of the other machines.
-
 ---
 
-## 🚨 Dhia
+## Dhia
 **Task:** prepare the demo scenario.
 
 **Needs from the services step**
@@ -150,11 +130,6 @@ This document explains, for each team member, what they need from the **services
 | Initial data available for the demo (merchant `SHOP-12`, products, `SKU-ECRAN-27` out of stock) | `services/README.md` → *Run*, and the `db.sql` files |
 | Resetting the data before the demo | `docker compose down -v && docker compose up -d` |
 | Values to check at each step (statuses, IDs, amounts) | `services/README.md` → *Process call order* |
-
-**Placeholder: the demo scenario**
-- *What was done:* `services/demo_flow.py` already runs the five steps of the scenario (order, fulfilment, delivery confirmation triggering invoicing, payment, final status `PAYEE`), but it calls the services **directly**.
-- *Why:* to validate that the services support the scenario end to end.
-- *To build yourself:* the demo scenario through the final architecture. The order is sent **through the API Gateway**, Camunda chains the steps, and the delivery confirmation triggers invoicing through the event. `demo_flow.py` can be used as a reference for the steps and the expected values.
 
 ---
 
@@ -205,13 +180,10 @@ Details: `README.md` → *Step 1*, `contracts/README.md`.
 
 ---
 
-## 🚨 Refka
+## Refka
 **Task:** the GitHub repository with its structure and README.
 
-**Placeholder: repository README and structure**
-- *What was done:* a root `README.md` (overview, structure, Step 1) and the `contracts/` and `services/` folders.
-- *Why:* to document the services step for the team and the professor.
-- *To build yourself:* complete the repository structure from the task division (`/docs`, `/archimate`, `/camunda`, `/esb-orders-finance`, `/esb-execution`, `/deployment`; the current `Docs/` folder is to be renamed `docs/`) and extend the README with the run instructions of the other components.
+**From the services step:** `contracts/` and `services/` are ready to be placed in the repository structure, and the root `README.md` contains the overview, the repository structure and the Step 1 documentation.
 
 ---
 
@@ -229,13 +201,8 @@ Details: `README.md` → *Step 1*, `contracts/README.md`.
 **Task:** Phases G and H (risks, success indicators, change management, governance).
 
 **Elements from the services step useful for the risk analysis**
-- Failure handling: if the broker or the Finance adapter is down, the services return a clear `502` error and the operation can be retried without duplicates.
+- Failure handling: if the broker, the Finance adapter or a database is down, the services return a clear error (`502` or `503`), recover on their own once it is back, and operations can be retried without duplicates.
 - Library versions are pinned in every `requirements.txt` to the tested versions, so a rebuild cannot change behaviour.
 - Database passwords are for demonstration only, which is a security point to mention for a real deployment.
 
 ---
-
-## Kraiem
-**Task:** the services step (this work).
-
-Contact Kraiem for any change to the contracts. A contract change is made in the code, the files in `contracts/` are regenerated with `python services/export_contracts.py`, and both are committed together.
