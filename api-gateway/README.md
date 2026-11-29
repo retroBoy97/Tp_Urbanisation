@@ -8,7 +8,21 @@ No raw application or service is ever called directly — only Camunda and the E
 
 Interface: `API e-commerçants (commandes, suivi)` — see `README.md` → *3.3 Outils* and `Docs/Report.pdf` → Figure 6/7.
 
-Status: built and tested with **Kong Gateway** (DB-less/declarative mode, Docker) — `docker-compose.yml` + `kong.yml`. Run with `docker compose up -d` (client-facing port `8000`); reload after editing `kong.yml` with `docker compose restart kong` (a plain `restart` is enough for `kong.yml` changes; changing `docker-compose.yml` env vars needs `docker compose up -d` to recreate the container).
+Status: built and tested with **Kong Gateway** (DB-less/declarative mode, Docker) — `docker-compose.yml` + `kong.yml`. **Listens on port `8000`.**
+
+## Requirements
+
+- **Docker** with the Compose plugin (same as `services/` and `camunda/`) — no Anypoint Platform account needed.
+- Reachable: **Camunda** (`8080`) and **ESB Commandes & Finance** (`8082`) — both via `host.docker.internal`, same convention `camunda/docker-compose.yml` already uses.
+
+## Run
+
+```bash
+cd api-gateway
+docker compose up -d          # start
+docker compose restart kong   # reload after editing kong.yml
+docker compose up -d          # after editing docker-compose.yml itself (env vars etc.) — recreates the container
+```
 
 Both routes verified: tracking matches the ESB's direct response exactly; order submission was confirmed end-to-end (Camunda actually ran `validateOrder` → `checkStock` → `reserveItems` → `scheduleShipment` against the real services), and malformed JSON is rejected with a clean `422 DONNEES_INVALIDES` before reaching Camunda. The `asyncBefore` gap below is confirmed empirically, not just theoretical: the immediate response to order submission never contains `commandeId`, only visible a few seconds later via the process instance's variables.
 

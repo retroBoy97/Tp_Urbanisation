@@ -185,3 +185,38 @@ Cockpit and Tasklist: http://localhost:8080/camunda (`demo` / `demo`).
 | Finance adapter | Places the invoices in the accounting application; sends `FactureValidee` and `PaiementEnregistre` to Camunda through ESB Commandes & Finance | Saidi |
 | PaymentService | Reports the payments entered in the accounting application | Services owner |
 | Deployment | Runs Camunda on its own machine and sets the addresses of the other machines | Yassine |
+
+## 5. Step 3 – Middleware (API Gateway and the two ESBs)
+
+### 5.1 Goal
+
+This step builds the middleware the project statement requires: the single external entry point (API Gateway), and the two ESBs that mediate between Camunda and the five services — including the one piece of real logic in either ESB, relaying the *Livraison confirmée* event from the broker into Camunda. Full guides: [`api-gateway/README.md`](api-gateway/README.md), [`esb-execution/README.md`](esb-execution/README.md), [`esb-orders-finance/README.md`](esb-orders-finance/README.md).
+
+### 5.2 The three components
+
+| Component | Technology | Port | Role |
+|---|---|---|---|
+| API Gateway | Kong Gateway (Docker, DB-less) | `8000` | Single entry point for merchants; starts Process 1 via Camunda, or reads order status directly from ESB Commandes & Finance |
+| ESB Exécution | Mule (Anypoint Studio, Mule Server 4.12.2 EE) | `8081` | Mediates Stock/Shipment operations; also relays the *Livraison confirmée* broker event to Camunda |
+| ESB Commandes & Finance | Mule (Anypoint Studio, Mule Server 4.12.2 EE) | `8082` | Mediates Order/Invoice/Payment operations |
+
+### 5.3 Prerequisites
+
+- **Anypoint Studio**, for the two Mule projects (bundles the Mule Server 4.12.2 EE runtime by default).
+- **JDK 17** (Temurin recommended) — required by that runtime. Older course material assumes JDK 8–12, which no longer applies to this Studio version.
+- **Docker** (already required for `services/` and `camunda/`), for the API Gateway.
+
+### 5.4 Running everything, in order
+
+```bash
+cd services && docker compose up -d --build     # the services, databases and broker
+cd ../camunda && docker compose up -d --build   # Camunda and BD Camunda
+```
+
+Then, in Anypoint Studio: open `esb-execution` and `esb-orders-finance`, and launch **both together from one Run Configuration** (see either project's README — launching them separately can silently stop one when the other starts, since they share a single embedded Mule runtime).
+
+```bash
+cd ../api-gateway && docker compose up -d       # Kong
+```
+
+Verified end-to-end: a merchant order submitted through the Gateway runs all the way through Camunda, both ESBs and the real services, with Process 2 auto-starting once a delivery is confirmed.

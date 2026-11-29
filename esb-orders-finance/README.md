@@ -13,4 +13,18 @@ Status: 5/5 operations built and tested (`validateOrder`, `updateOrderStatus`, `
 
 Pending: the Finance-message relay (`FactureValidee`/`PaiementEnregistre` → Camunda), blocked on Saidi's real Finance adapter — see `camunda/README.md` → *Finance events*.
 
+**Listens on port `8082`.**
+
+## Requirements
+
+- **Anypoint Studio** with the **Mule Server 4.12.2 EE** runtime (the default bundled with recent Studio versions).
+- **JDK 17** (Temurin recommended) — Mule 4.12 runs on Java 17 only, not the 8–12 range older course material assumes.
+- The real backend reachable: `OrderService` (`8001`), `InvoiceService` (`8004`), `PaymentService` (`8005`) — i.e. `services/` running (`cd services && docker compose up -d --build`).
+
+## Run
+
+1. Open the project in Anypoint Studio.
+2. **Run → Run Configurations...** → create (or reuse) a Mule Application configuration with **both** `esb-orders-finance` and `esb-execution` checked under "Mule projects to launch", then **Run**.
+   Launching either project on its own with a separate "Run As → Mule Application" can silently stop the other one — they share one embedded runtime unless launched together this way.
+
 Responsible: Maher
