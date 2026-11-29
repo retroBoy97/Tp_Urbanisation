@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 WORKDIR /app
 COPY order-service/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --root-user-action=ignore -r requirements.txt
 COPY common/ common/
 COPY order-service/order_service.py .
 USER nobody
