@@ -38,6 +38,9 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
   /stock/reservations:
     post:
       summary: Reserve Items
@@ -62,12 +65,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: DONNEES_INVALIDES
+                message: 'articles.0.quantite : Input should be greater than 0'
         '409':
           description: Conflict
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: STOCK_INSUFFISANT
+                message: 'Stock insuffisant : SKU-ECRAN-27'
 components:
   schemas:
     ArticleQuantite:
@@ -99,6 +108,7 @@ components:
           - DONNEES_INVALIDES
           - ADAPTATEUR_INDISPONIBLE
           - BROKER_INDISPONIBLE
+          - BASE_INDISPONIBLE
         message:
           type: string
       type: object
