@@ -99,6 +99,7 @@ Every service exposes `GET /health` → `{"status": "ok"}`.
 | 422 | `DONNEES_INVALIDES` | Missing or invalid field |
 | 502 | `ADAPTATEUR_INDISPONIBLE` | Finance adapter unreachable |
 | 502 | `BROKER_INDISPONIBLE` | Broker unreachable, the delivery is not confirmed and can be retried |
+| 503 | `BASE_INDISPONIBLE` | Service database unreachable; the request can be retried once it is back |
 
 ## Finance adapter
 
