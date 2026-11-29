@@ -69,7 +69,7 @@ Every service exposes `GET /health` → `{"status": "ok"}`.
 |---|---|
 | Publisher | ShipmentService |
 | Consumer | Camunda, correlated by `commandeId` |
-| Broker | RabbitMQ |
+| Broker | Default: RabbitMQ (to be confirmed with the broker owner) |
 | Exchange | `logisphere.events` (topic, durable) |
 | Routing key | `livraison.confirmee` |
 | Queue | `livraison.confirmee` (durable, declared by the publisher, keeps events until consumed) |
@@ -98,7 +98,7 @@ Every service exposes `GET /health` → `{"status": "ok"}`.
 | 409 | `TRANSITION_INVALIDE` | Status is not the next one in the cycle |
 | 422 | `DONNEES_INVALIDES` | Missing or invalid field |
 | 502 | `ADAPTATEUR_INDISPONIBLE` | Finance adapter unreachable |
-| 502 | `BROKER_INDISPONIBLE` | RabbitMQ unreachable, the delivery is not confirmed and can be retried |
+| 502 | `BROKER_INDISPONIBLE` | Broker unreachable, the delivery is not confirmed and can be retried |
 
 ## Finance adapter
 
