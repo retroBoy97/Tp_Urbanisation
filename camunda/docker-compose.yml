@@ -26,12 +26,13 @@ services:
     ports: ["8080:8080"]
     environment:
       CAMUNDA_DB_URL: jdbc:postgresql://pg-camunda:5432/bd_camunda
-      # Addresses of the operations called by the processes (services today, ESBs later).
-      ORDER_URL: http://host.docker.internal:8001
-      STOCK_URL: http://host.docker.internal:8002
-      SHIPMENT_URL: http://host.docker.internal:8003
-      INVOICE_URL: http://host.docker.internal:8004
-      PAYMENT_URL: http://host.docker.internal:8005
+      # Addresses of the operations called by the processes, routed through the two Mule ESBs
+      # (same contracts/paths as the services they expose, so these BPMN files don't change).
+      ORDER_URL: http://host.docker.internal:8082    # esb-orders-finance
+      STOCK_URL: http://host.docker.internal:8081    # esb-execution
+      SHIPMENT_URL: http://host.docker.internal:8081 # esb-execution
+      INVOICE_URL: http://host.docker.internal:8082  # esb-orders-finance
+      PAYMENT_URL: http://host.docker.internal:8082  # esb-orders-finance
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:

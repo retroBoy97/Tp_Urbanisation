@@ -20,6 +20,10 @@ The architecture work (baseline, target, business processes, application and dat
 Tp_Lilia/
 ├── README.md
 ├── Docs/                          Project report and task assignment
+├── api-gateway/                   Single entry point for merchants (Kong Gateway, DB-less)
+│   ├── README.md                  Design choice, routes, Camunda integration
+│   ├── docker-compose.yml         Runs Kong
+│   └── kong.yml                   Declarative routes and the order-submission transform
 ├── camunda/                       Orchestration of the two processes (Camunda 7 Run)
 │   ├── README.md                  Run, process steps, event correlation, configuration
 │   ├── bpmn/                      Process 1 and Process 2 in BPMN, deployed at startup
@@ -31,6 +35,12 @@ Tp_Lilia/
 │   ├── *-service.yaml             OpenAPI description of each service
 │   ├── finance-adapter.yaml       Interface expected from the Finance adapter
 │   └── livraison-confirmee.json   JSON Schema of the delivery event
+├── esb-execution/                 Mediates Camunda and the Logistics domain (Mule)
+│   ├── README.md                  Operations, broker consumer, status
+│   └── src/main/mule/             Flows: checkStock, reserveItems, scheduleShipment, trackDelivery, confirmDelivery
+├── esb-orders-finance/            Mediates Camunda and the Ventes/Finance domain (Mule)
+│   ├── README.md                  Operations, broker consumer, status
+│   └── src/main/mule/             Flows: validateOrder, updateOrderStatus, getOrder, generateInvoice, recordPayment
 └── services/                      Implementation of the five business services
     ├── README.md                  Usage guide: run, endpoints, call order, configuration
     ├── docker-compose.yml         Runs the services, databases and broker

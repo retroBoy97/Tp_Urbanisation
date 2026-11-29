@@ -183,14 +183,14 @@ The addresses come from environment variables of the Camunda container, so the B
 
 | Variable | Default (`docker-compose.yml`) | Target |
 |---|---|---|
-| `ORDER_URL` | `http://host.docker.internal:8001` | ESB Commandes & Finance |
-| `STOCK_URL` | `http://host.docker.internal:8002` | ESB Exécution |
-| `SHIPMENT_URL` | `http://host.docker.internal:8003` | ESB Exécution |
-| `INVOICE_URL` | `http://host.docker.internal:8004` | ESB Commandes & Finance |
-| `PAYMENT_URL` | `http://host.docker.internal:8005` | ESB Commandes & Finance |
+| `ORDER_URL` | `http://host.docker.internal:8082` | ESB Commandes & Finance |
+| `STOCK_URL` | `http://host.docker.internal:8081` | ESB Exécution |
+| `SHIPMENT_URL` | `http://host.docker.internal:8081` | ESB Exécution |
+| `INVOICE_URL` | `http://host.docker.internal:8082` | ESB Commandes & Finance |
+| `PAYMENT_URL` | `http://host.docker.internal:8082` | ESB Commandes & Finance |
 | `CAMUNDA_DB_URL` | `jdbc:postgresql://pg-camunda:5432/bd_camunda` | – |
 
-Today they point directly at the services. Once the Mule ESBs expose the same contracts, only these variables change. The same mechanism is used for the multi-machine deployment.
+Now pointed at the two Mule ESBs (both expose the same contracts, same paths, as the services behind them, so no BPMN change was needed). The same mechanism is used for the multi-machine deployment.
 
 ## Failures and retries
 
@@ -215,7 +215,7 @@ Today they point directly at the services. Once the Mule ESBs expose the same co
 
 | Point | Report | Today | To do |
 |---|---|---|---|
-| Calls to the services | Camunda calls the contracts exposed by the two ESBs | Direct calls to the services, the ESBs are not built yet | Point `ORDER_URL`… to the ESBs (Maher) |
+| ~~Calls to the services~~ | ~~Camunda calls the contracts exposed by the two ESBs~~ | **Done**: `ORDER_URL`/`STOCK_URL`/`SHIPMENT_URL`/`INVOICE_URL`/`PAYMENT_URL` now point at the two Mule ESBs | – |
 | Route of *Livraison confirmée* | Section 4.3: Camunda subscribes to the event bus; section 5.5: relayed by the Finance ESB | Forwarded by ESB Exécution (`esb-execution/README.md`) | Choose one route and align the report |
 | Preparation and planning | Section 3.2: preparation, *then* planning | In parallel (parallel gateway) | Update section 3.2 and the process figure |
 | Merchant notifications | RACI: the merchant is informed at steps 1, 5, 7 and 9 | The merchant consults the status (`getOrder` through the Gateway) | Decide whether the Gateway notifies the merchant |

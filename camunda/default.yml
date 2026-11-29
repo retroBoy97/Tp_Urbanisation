@@ -27,14 +27,14 @@ spring.datasource:
   password: ${CAMUNDA_DB_PASSWORD:camunda_pwd}
 
 # Addresses called by the BPMN service tasks (HTTP connector).
-# Today they point to the services; once the ESBs are running, they point to the ESB endpoints
-# that expose the same contracts (contracts/*.yaml), and the BPMN files do not change.
+# Point at the two Mule ESBs, which expose the same contracts (contracts/*.yaml)
+# as the services behind them, so the BPMN files do not change.
 logisphere:
-  order-url: ${ORDER_URL:http://host.docker.internal:8001}
-  stock-url: ${STOCK_URL:http://host.docker.internal:8002}
-  shipment-url: ${SHIPMENT_URL:http://host.docker.internal:8003}
-  invoice-url: ${INVOICE_URL:http://host.docker.internal:8004}
-  payment-url: ${PAYMENT_URL:http://host.docker.internal:8005}
+  order-url: ${ORDER_URL:http://host.docker.internal:8082}
+  stock-url: ${STOCK_URL:http://host.docker.internal:8081}
+  shipment-url: ${SHIPMENT_URL:http://host.docker.internal:8081}
+  invoice-url: ${INVOICE_URL:http://host.docker.internal:8082}
+  payment-url: ${PAYMENT_URL:http://host.docker.internal:8082}
 
 spring.web.resources:
   static-locations: NULL
