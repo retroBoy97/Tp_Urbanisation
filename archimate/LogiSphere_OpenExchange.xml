@@ -206,7 +206,92 @@
     <element identifier="id-dc-facture" xsi:type="DataObject">
       <name xml:lang="fr">Facture</name>
     </element>
-  <element identifier="id-app-bus" xsi:type="ApplicationComponent"><name xml:lang="fr">Bus d'événements (RabbitMQ)</name><documentation xml:lang="fr">Bus dédié aux événements métier. Échange logisphere.events, clé et file livraison.confirmee. Distinct des ESB : publication / abonnement, pas d'appel de service.</documentation></element><element identifier="id-ev-livr" xsi:type="ApplicationEvent"><name xml:lang="fr">Livraison confirmée</name><documentation xml:lang="fr">Publié par ShipmentService quand le chauffeur confirme la livraison (confirmDelivery). Message {type, commandeId, livraisonId, dateLivraison}, corrélé par commandeId.</documentation></element></elements>
+  <element identifier="id-app-bus" xsi:type="ApplicationComponent"><name xml:lang="fr">Bus d'événements (RabbitMQ)</name><documentation xml:lang="fr">Bus dédié aux événements métier. Échange logisphere.events, clé et file livraison.confirmee. Distinct des ESB : publication / abonnement, pas d'appel de service.</documentation></element><element identifier="id-ev-livr" xsi:type="ApplicationEvent"><name xml:lang="fr">Livraison confirmée</name><documentation xml:lang="fr">Publié par ShipmentService quand le chauffeur confirme la livraison (confirmDelivery). Message {type, commandeId, livraisonId, dateLivraison}, corrélé par commandeId.</documentation></element>
+    <element identifier="id-d-tech-workflow" xsi:type="Node">
+      <name xml:lang="fr">Hôte orchestration · Docker</name>
+      <documentation xml:lang="fr">Placement proposé à confirmer. Conteneurs camunda et pg-camunda.</documentation>
+    </element>
+    <element identifier="id-d-tech-gateway" xsi:type="Node">
+      <name xml:lang="fr">Hôte frontal · Docker</name>
+      <documentation xml:lang="fr">Placement proposé à confirmer. Conteneur kong, profil Compose gateway.</documentation>
+    </element>
+    <element identifier="id-d-tech-broker" xsi:type="Node">
+      <name xml:lang="fr">Hôte bus · Docker</name>
+      <documentation xml:lang="fr">Placement proposé à confirmer. Conteneur rabbitmq. Le port 15672 est réservé à l’interface d’administration.</documentation>
+    </element>
+    <element identifier="id-d-tech-middleware" xsi:type="Node">
+      <name xml:lang="fr">Hôte médiation · Mule Runtime</name>
+      <documentation xml:lang="fr">Placement proposé à confirmer. Les deux applications Mule tournent dans le même runtime, avec deux ports d’écoute.</documentation>
+    </element>
+    <element identifier="id-d-tech-logistics" xsi:type="Node">
+      <name xml:lang="fr">Hôte Logistique · Docker</name>
+      <documentation xml:lang="fr">Placement proposé à confirmer. Conteneurs shipment-service, stock-service et pg-logistique.</documentation>
+    </element>
+    <element identifier="id-d-tech-sales" xsi:type="Node">
+      <name xml:lang="fr">Hôte Ventes · Docker</name>
+      <documentation xml:lang="fr">Placement proposé à confirmer. Conteneurs order-service et pg-ventes.</documentation>
+    </element>
+    <element identifier="id-d-tech-finance" xsi:type="Node">
+      <name xml:lang="fr">Hôte Finance · Docker</name>
+      <documentation xml:lang="fr">Placement proposé à confirmer. Conteneurs invoice-service, payment-service et finance-adapter (simulation).</documentation>
+    </element>
+    <element identifier="id-d-tech-pg-workflow" xsi:type="SystemSoftware">
+      <name xml:lang="fr">PostgreSQL · bd_camunda</name>
+      <documentation xml:lang="fr">Stocke l’état d’exécution et l’historique de Camunda. TCP 5432 sur le réseau interne à l’hôte.</documentation>
+    </element>
+    <element identifier="id-d-tech-camunda" xsi:type="SystemSoftware">
+      <name xml:lang="fr">Camunda 7 Run</name>
+      <documentation xml:lang="fr">Conteneur camunda. API et interfaces Camunda sur le port 8080.</documentation>
+    </element>
+    <element identifier="id-d-tech-kong" xsi:type="SystemSoftware">
+      <name xml:lang="fr">Kong Gateway</name>
+      <documentation xml:lang="fr">Proxy Kong en mode déclaratif, sans base de données. Port 8000.</documentation>
+    </element>
+    <element identifier="id-d-tech-rabbitmq" xsi:type="SystemSoftware">
+      <name xml:lang="fr">RabbitMQ</name>
+      <documentation xml:lang="fr">AMQP 5672. Échange logisphere.events et file livraison.confirmee. Interface d’administration HTTP 15672.</documentation>
+    </element>
+    <element identifier="id-d-tech-mule-execution" xsi:type="SystemSoftware">
+      <name xml:lang="fr">ESB Exécution</name>
+      <documentation xml:lang="fr">Application Mule sur le port 8081. Relaye les opérations Stock et Livraison et consomme l’événement de livraison.</documentation>
+    </element>
+    <element identifier="id-d-tech-mule-orders" xsi:type="SystemSoftware">
+      <name xml:lang="fr">ESB Commandes &amp; Finance</name>
+      <documentation xml:lang="fr">Application Mule sur le port 8082. Relaye les opérations Commande, Facture et Paiement.</documentation>
+    </element>
+    <element identifier="id-d-tech-shipment" xsi:type="SystemSoftware">
+      <name xml:lang="fr">ShipmentService · FastAPI</name>
+      <documentation xml:lang="fr">Conteneur shipment-service, port 8003. Écrit dans tournees et publie LivraisonConfirmee.</documentation>
+    </element>
+    <element identifier="id-d-tech-stock" xsi:type="SystemSoftware">
+      <name xml:lang="fr">StockService · FastAPI</name>
+      <documentation xml:lang="fr">Conteneur stock-service, port 8002. Écrit dans stock et reservations.</documentation>
+    </element>
+    <element identifier="id-d-tech-order" xsi:type="SystemSoftware">
+      <name xml:lang="fr">OrderService · FastAPI</name>
+      <documentation xml:lang="fr">Conteneur order-service, port 8001. Écrit dans clients, commandes et lignes_commande.</documentation>
+    </element>
+    <element identifier="id-d-tech-invoice" xsi:type="SystemSoftware">
+      <name xml:lang="fr">InvoiceService · FastAPI</name>
+      <documentation xml:lang="fr">Conteneur invoice-service, port 8004. Appelle l’adaptateur Finance.</documentation>
+    </element>
+    <element identifier="id-d-tech-payment" xsi:type="SystemSoftware">
+      <name xml:lang="fr">PaymentService · FastAPI</name>
+      <documentation xml:lang="fr">Conteneur payment-service, port 8005. Appelle l’adaptateur Finance.</documentation>
+    </element>
+    <element identifier="id-d-tech-pg-logistics" xsi:type="SystemSoftware">
+      <name xml:lang="fr">PostgreSQL · bd_logistique</name>
+      <documentation xml:lang="fr">Base partagée entre StockService et ShipmentService. Chaque service écrit dans ses propres tables. Port 5432 sur le réseau interne à l’hôte.</documentation>
+    </element>
+    <element identifier="id-d-tech-pg-sales" xsi:type="SystemSoftware">
+      <name xml:lang="fr">PostgreSQL · bd_ventes</name>
+      <documentation xml:lang="fr">Base des commandes et clients. Port 5432 sur le réseau interne à l’hôte.</documentation>
+    </element>
+    <element identifier="id-d-tech-finance-mock" xsi:type="SystemSoftware">
+      <name xml:lang="fr">Adaptateur Finance simulé</name>
+      <documentation xml:lang="fr">Conteneur finance-adapter, port 8090. Le POC utilise une simulation en mémoire. La cible prévoit le logiciel comptable et la BD Finance derrière un adaptateur fichier ou SOAP.</documentation>
+    </element>
+  </elements>
   <relationships>
     <relationship identifier="id-r-ass-d-contin-g-preserv" source="id-d-contin" target="id-g-preserv" xsi:type="Association"/>
     <relationship identifier="id-r-ass-d-delais-g-livrer" source="id-d-delais" target="id-g-livrer" xsi:type="Association"/>
@@ -279,7 +364,131 @@
     <relationship identifier="id-r-ser-svc-inv-ad-fin" source="id-svc-inv" target="id-ad-fin" xsi:type="Serving"/>
     <relationship identifier="id-r-ser-svc-pay-ad-fin" source="id-svc-pay" target="id-ad-fin" xsi:type="Serving"/>
     <relationship identifier="id-r-ser-app-paie-ad-rh" source="id-app-paie" target="id-ad-rh" xsi:type="Serving"/>
-  <relationship identifier="id-r-ser-ct-order-app-gw" source="id-ct-order" target="id-app-gw" xsi:type="Serving"><name xml:lang="fr">consulter le statut (getOrder), sans workflow</name></relationship><relationship identifier="id-r-tri-svc-ship-ev-livr" source="id-svc-ship" target="id-ev-livr" xsi:type="Triggering"><name xml:lang="fr">publie</name></relationship><relationship identifier="id-r-ass-ev-livr-app-bus" source="id-ev-livr" target="id-app-bus" xsi:type="Association"><name xml:lang="fr">transporté par</name></relationship><relationship identifier="id-r-ser-app-bus-esb-ex" source="id-app-bus" target="id-esb-ex" xsi:type="Serving"><name xml:lang="fr">consomme la file livraison.confirmee</name></relationship><relationship identifier="id-r-flo-esb-ex-app-camunda" source="id-esb-ex" target="id-app-camunda" xsi:type="Flow"><name xml:lang="fr">transmet « Livraison confirmée » (message BPMN, clé commandeId)</name></relationship><relationship identifier="id-r-tri-ev-livr-ap-p1" source="id-ev-livr" target="id-ap-p1" xsi:type="Triggering"><name xml:lang="fr">fin de l'attente</name></relationship><relationship identifier="id-r-tri-ev-livr-ap-p2" source="id-ev-livr" target="id-ap-p2" xsi:type="Triggering"><name xml:lang="fr">démarre</name></relationship><relationship identifier="id-r-flo-ad-fin-app-camunda" source="id-ad-fin" target="id-app-camunda" xsi:type="Flow"><name xml:lang="fr">événements Finance (facture validée, paiement enregistré)</name></relationship><relationship identifier="id-r-acc-app-crm-dc-client-w" source="id-app-crm" target="id-dc-client" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-crm-dc-commande-w" source="id-app-crm" target="id-dc-commande" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-chauff-dc-livraison-w" source="id-app-chauff" target="id-dc-livraison" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-paie-dc-chauffeur-w" source="id-app-paie" target="id-dc-chauffeur" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-compta-dc-facture-w" source="id-app-compta" target="id-dc-facture" xsi:type="Access" accessType="Write"/></relationships>
+  <relationship identifier="id-r-ser-ct-order-app-gw" source="id-ct-order" target="id-app-gw" xsi:type="Serving"><name xml:lang="fr">consulter le statut (getOrder), sans workflow</name></relationship><relationship identifier="id-r-tri-svc-ship-ev-livr" source="id-svc-ship" target="id-ev-livr" xsi:type="Triggering"><name xml:lang="fr">publie</name></relationship><relationship identifier="id-r-ass-ev-livr-app-bus" source="id-ev-livr" target="id-app-bus" xsi:type="Association"><name xml:lang="fr">transporté par</name></relationship><relationship identifier="id-r-ser-app-bus-esb-ex" source="id-app-bus" target="id-esb-ex" xsi:type="Serving"><name xml:lang="fr">consomme la file livraison.confirmee</name></relationship><relationship identifier="id-r-flo-esb-ex-app-camunda" source="id-esb-ex" target="id-app-camunda" xsi:type="Flow"><name xml:lang="fr">transmet « Livraison confirmée » (message BPMN, clé commandeId)</name></relationship><relationship identifier="id-r-tri-ev-livr-ap-p1" source="id-ev-livr" target="id-ap-p1" xsi:type="Triggering"><name xml:lang="fr">fin de l'attente</name></relationship><relationship identifier="id-r-tri-ev-livr-ap-p2" source="id-ev-livr" target="id-ap-p2" xsi:type="Triggering"><name xml:lang="fr">démarre</name></relationship><relationship identifier="id-r-flo-ad-fin-app-camunda" source="id-ad-fin" target="id-app-camunda" xsi:type="Flow"><name xml:lang="fr">événements Finance (facture validée, paiement enregistré)</name></relationship><relationship identifier="id-r-acc-app-crm-dc-client-w" source="id-app-crm" target="id-dc-client" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-crm-dc-commande-w" source="id-app-crm" target="id-dc-commande" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-chauff-dc-livraison-w" source="id-app-chauff" target="id-dc-livraison" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-paie-dc-chauffeur-w" source="id-app-paie" target="id-dc-chauffeur" xsi:type="Access" accessType="Write"/><relationship identifier="id-r-acc-app-compta-dc-facture-w" source="id-app-compta" target="id-dc-facture" xsi:type="Access" accessType="Write"/>
+    <relationship identifier="id-r-d-tech-host-pg-workflow" source="id-d-tech-workflow" target="id-d-tech-pg-workflow" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-host-camunda" source="id-d-tech-workflow" target="id-d-tech-camunda" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-camunda" source="id-d-tech-camunda" target="id-app-camunda" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-host-kong" source="id-d-tech-gateway" target="id-d-tech-kong" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-kong" source="id-d-tech-kong" target="id-app-gw" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-host-rabbitmq" source="id-d-tech-broker" target="id-d-tech-rabbitmq" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-rabbitmq" source="id-d-tech-rabbitmq" target="id-app-bus" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-host-mule-execution" source="id-d-tech-middleware" target="id-d-tech-mule-execution" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-mule-execution" source="id-d-tech-mule-execution" target="id-esb-ex" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-host-mule-orders" source="id-d-tech-middleware" target="id-d-tech-mule-orders" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-mule-orders" source="id-d-tech-mule-orders" target="id-esb-cf" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-host-shipment" source="id-d-tech-logistics" target="id-d-tech-shipment" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-shipment" source="id-d-tech-shipment" target="id-svc-ship" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-host-stock" source="id-d-tech-logistics" target="id-d-tech-stock" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-stock" source="id-d-tech-stock" target="id-svc-stock" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-host-order" source="id-d-tech-sales" target="id-d-tech-order" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-order" source="id-d-tech-order" target="id-svc-order" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-host-invoice" source="id-d-tech-finance" target="id-d-tech-invoice" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-invoice" source="id-d-tech-invoice" target="id-svc-inv" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-host-payment" source="id-d-tech-finance" target="id-d-tech-payment" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-payment" source="id-d-tech-payment" target="id-svc-pay" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-host-pg-logistics" source="id-d-tech-logistics" target="id-d-tech-pg-logistics" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-host-pg-sales" source="id-d-tech-sales" target="id-d-tech-pg-sales" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-host-finance-mock" source="id-d-tech-finance" target="id-d-tech-finance-mock" xsi:type="Composition"/>
+    <relationship identifier="id-r-d-tech-app-finance-mock" source="id-d-tech-finance-mock" target="id-ad-fin" xsi:type="Association">
+      <name xml:lang="fr">Implémentation du POC</name>
+    </relationship>
+    <relationship identifier="id-r-d-tech-client-kong" source="id-a-clients" target="id-d-tech-kong" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8000</name>
+      <documentation xml:lang="fr">Soumission et suivi de commande depuis l’API marchands.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-kong-camunda" source="id-d-tech-kong" target="id-d-tech-camunda" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8080 · création</name>
+      <documentation xml:lang="fr">POST /commandes démarre le processus de livraison dans Camunda.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-kong-mule-orders" source="id-d-tech-kong" target="id-d-tech-mule-orders" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8082 · suivi</name>
+      <documentation xml:lang="fr">GET /commandes/{commandeId} est envoyé à l’ESB Commandes &amp; Finance.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-camunda-mule-execution" source="id-d-tech-camunda" target="id-d-tech-mule-execution" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8081</name>
+      <documentation xml:lang="fr">Appels de vérification et réservation de stock, planification de livraison.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-camunda-mule-orders" source="id-d-tech-camunda" target="id-d-tech-mule-orders" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8082</name>
+      <documentation xml:lang="fr">Appels Commande et Facture. Le workflow actuel attend le paiement sous forme d’événement.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-mule-execution-camunda" source="id-d-tech-mule-execution" target="id-d-tech-camunda" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8080 · événement</name>
+      <documentation xml:lang="fr">POST /engine-rest/message transmet LivraisonConfirmee à Camunda, corrélé par commandeId.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-mule-execution-stock" source="id-d-tech-mule-execution" target="id-d-tech-stock" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8002</name>
+      <documentation xml:lang="fr">Vérification et réservation du stock.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-mule-execution-shipment" source="id-d-tech-mule-execution" target="id-d-tech-shipment" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8003</name>
+      <documentation xml:lang="fr">Planification, suivi et confirmation de livraison selon l’opération.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-mule-orders-order" source="id-d-tech-mule-orders" target="id-d-tech-order" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8001</name>
+      <documentation xml:lang="fr">Validation, lecture et transitions d’état des commandes.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-mule-orders-invoice" source="id-d-tech-mule-orders" target="id-d-tech-invoice" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8004</name>
+      <documentation xml:lang="fr">Création de la facture.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-mule-orders-payment" source="id-d-tech-mule-orders" target="id-d-tech-payment" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8005</name>
+      <documentation xml:lang="fr">Route exposée par Mule pour enregistrer un paiement.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-shipment-rabbitmq" source="id-d-tech-shipment" target="id-d-tech-rabbitmq" xsi:type="Flow">
+      <name xml:lang="fr">AMQP :5672 · publication</name>
+      <documentation xml:lang="fr">ShipmentService publie LivraisonConfirmee sur logisphere.events avec la clé livraison.confirmee.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-rabbitmq-mule-execution" source="id-d-tech-rabbitmq" target="id-d-tech-mule-execution" xsi:type="Flow">
+      <name xml:lang="fr">AMQP :5672 · lecture</name>
+      <documentation xml:lang="fr">Mule ouvre la connexion AMQP vers RabbitMQ et consomme la file livraison.confirmee.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-camunda-pg-workflow" source="id-d-tech-camunda" target="id-d-tech-pg-workflow" xsi:type="Flow">
+      <name xml:lang="fr">PostgreSQL :5432</name>
+      <documentation xml:lang="fr">Connexion JDBC au réseau interne à l’hôte.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-shipment-pg-logistics" source="id-d-tech-shipment" target="id-d-tech-pg-logistics" xsi:type="Flow">
+      <name xml:lang="fr">PostgreSQL :5432</name>
+      <documentation xml:lang="fr">Accès interne à la table tournees.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-stock-pg-logistics" source="id-d-tech-stock" target="id-d-tech-pg-logistics" xsi:type="Flow">
+      <name xml:lang="fr">PostgreSQL :5432</name>
+      <documentation xml:lang="fr">Accès interne aux tables stock et reservations.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-order-pg-sales" source="id-d-tech-order" target="id-d-tech-pg-sales" xsi:type="Flow">
+      <name xml:lang="fr">PostgreSQL :5432</name>
+      <documentation xml:lang="fr">Accès interne à la base Ventes.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-invoice-finance-mock" source="id-d-tech-invoice" target="id-d-tech-finance-mock" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8090</name>
+      <documentation xml:lang="fr">POST /factures vers la simulation Finance.</documentation>
+    </relationship>
+    <relationship identifier="id-r-d-tech-payment-finance-mock" source="id-d-tech-payment" target="id-d-tech-finance-mock" xsi:type="Flow">
+      <name xml:lang="fr">HTTP/JSON :8090</name>
+      <documentation xml:lang="fr">POST /paiements vers la simulation Finance.</documentation>
+    </relationship>
+  </relationships>
   <views>
     <diagrams>
       <view identifier="id-view-unifiee" xsi:type="Diagram">
@@ -517,6 +726,355 @@
         <connection identifier="id-c-app-apres-r-ser-svc-pay-ad-fin" xsi:type="Relationship" relationshipRef="id-r-ser-svc-pay-ad-fin" source="id-n-app-apres-svc-pay" target="id-n-app-apres-ad-fin"/>
         <connection identifier="id-c-app-apres-r-ser-app-paie-ad-rh" xsi:type="Relationship" relationshipRef="id-r-ser-app-paie-ad-rh" source="id-n-app-apres-app-paie" target="id-n-app-apres-ad-rh"/>
       <connection identifier="id-c-app-apres-r-ser-ct-order-app-gw" xsi:type="Relationship" relationshipRef="id-r-ser-ct-order-app-gw" source="id-n-app-apres-ct-order" target="id-n-app-apres-app-gw"><bendpoint x="1240" y="315"/><bendpoint x="120" y="315"/></connection><connection identifier="id-c-app-apres-r-tri-svc-ship-ev-livr" xsi:type="Relationship" relationshipRef="id-r-tri-svc-ship-ev-livr" source="id-n-app-apres-svc-ship" target="id-n-app-apres-ev-livr"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="270" y="640"/><bendpoint x="990" y="640"/></connection><connection identifier="id-c-app-apres-r-ass-ev-livr-app-bus" xsi:type="Relationship" relationshipRef="id-r-ass-ev-livr-app-bus" source="id-n-app-apres-ev-livr" target="id-n-app-apres-app-bus"><style><lineColor r="200" g="0" b="0"/></style></connection><connection identifier="id-c-app-apres-r-ser-app-bus-esb-ex" xsi:type="Relationship" relationshipRef="id-r-ser-app-bus-esb-ex" source="id-n-app-apres-app-bus" target="id-n-app-apres-esb-ex"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="868" y="487"/></connection><connection identifier="id-c-app-apres-r-flo-esb-ex-app-camunda" xsi:type="Relationship" relationshipRef="id-r-flo-esb-ex-app-camunda" source="id-n-app-apres-esb-ex" target="id-n-app-apres-app-camunda"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="440" y="290"/></connection><connection identifier="id-c-app-apres-r-tri-ev-livr-ap-p1" xsi:type="Relationship" relationshipRef="id-r-tri-ev-livr-ap-p1" source="id-n-app-apres-ev-livr" target="id-n-app-apres-ap-p1"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="1105" y="555"/><bendpoint x="1105" y="170"/></connection><connection identifier="id-c-app-apres-r-tri-ev-livr-ap-p2" xsi:type="Relationship" relationshipRef="id-r-tri-ev-livr-ap-p2" source="id-n-app-apres-ev-livr" target="id-n-app-apres-ap-p2"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="1120" y="575"/><bendpoint x="1120" y="230"/></connection><connection identifier="id-c-app-apres-r-flo-ad-fin-app-camunda" xsi:type="Relationship" relationshipRef="id-r-flo-ad-fin-app-camunda" source="id-n-app-apres-ad-fin" target="id-n-app-apres-app-camunda"><style><lineColor r="200" g="0" b="0"/></style><bendpoint x="1960" y="555"/><bendpoint x="1960" y="135"/></connection><connection identifier="id-c-app-apres-acc-app-crm-dc-client-w" xsi:type="Relationship" relationshipRef="id-r-acc-app-crm-dc-client-w" source="id-n-app-apres-app-crm" target="id-n-app-apres-dc-client"/><connection identifier="id-c-app-apres-acc-app-crm-dc-commande-w" xsi:type="Relationship" relationshipRef="id-r-acc-app-crm-dc-commande-w" source="id-n-app-apres-app-crm" target="id-n-app-apres-dc-commande"/><connection identifier="id-c-app-apres-acc-app-chauff-dc-livraison-w" xsi:type="Relationship" relationshipRef="id-r-acc-app-chauff-dc-livraison-w" source="id-n-app-apres-app-chauff" target="id-n-app-apres-dc-livraison"/><connection identifier="id-c-app-apres-acc-app-paie-dc-chauffeur-w" xsi:type="Relationship" relationshipRef="id-r-acc-app-paie-dc-chauffeur-w" source="id-n-app-apres-app-paie" target="id-n-app-apres-dc-chauffeur"/><connection identifier="id-c-app-apres-acc-app-compta-dc-facture-w" xsi:type="Relationship" relationshipRef="id-r-acc-app-compta-dc-facture-w" source="id-n-app-apres-app-compta" target="id-n-app-apres-dc-facture"/></view>
+
+      <view identifier="id-view-deploiement-phase-d" xsi:type="Diagram">
+        <name xml:lang="fr">Phase D · Déploiement du POC LogiSphere</name>
+        <documentation xml:lang="fr">Architecture de déploiement multi-hôtes proposée pour le POC, à valider avec le responsable du déploiement. Les placements sont des hypothèses. Les cadres à onglet représentent les hôtes définis comme nœuds dans le modèle. Les composants et ports viennent de compose.yaml, de la configuration Mule et de la configuration Kong. Le frontal Azure de staging utilise Caddy en HTTPS sur 443 devant Kong et ne constitue pas cette topologie multi-hôtes. Les services InvoiceService et PaymentService appellent la simulation Finance. Les événements de validation de facture et de paiement sont fournis par le scénario de test.</documentation>
+        <node identifier="id-n-d-tech-workflow" x="38" y="105" w="737" h="132" xsi:type="Container">
+          <label xml:lang="fr">Hôte orchestration · Docker</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-d-tech-pg-workflow" x="62" y="157" w="221" h="49" xsi:type="Element" elementRef="id-d-tech-pg-workflow">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-d-tech-camunda" x="497" y="157" w="245" h="49" xsi:type="Element" elementRef="id-d-tech-camunda">
+            <style>
+              <fillColor r="128" g="255" b="129"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-d-tech-gateway" x="1128" y="105" w="257" h="132" xsi:type="Container">
+          <label xml:lang="fr">Hôte frontal · Docker</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-d-tech-kong" x="1154" y="157" w="205" h="49" xsi:type="Element" elementRef="id-d-tech-kong">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-d-tech-broker" x="32" y="355" w="265" h="133" xsi:type="Container">
+          <label xml:lang="fr">Hôte bus · Docker</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-d-tech-rabbitmq" x="60" y="405" w="208" h="49" xsi:type="Element" elementRef="id-d-tech-rabbitmq">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-d-tech-middleware" x="445" y="355" w="1010" h="133" xsi:type="Container">
+          <label xml:lang="fr">Hôte médiation · Mule Runtime</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-d-tech-mule-execution" x="475" y="405" w="244" h="49" xsi:type="Element" elementRef="id-d-tech-mule-execution">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-d-tech-mule-orders" x="1150" y="405" w="277" h="49" xsi:type="Element" elementRef="id-d-tech-mule-orders">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-d-tech-logistics" x="38" y="599" w="624" h="311" xsi:type="Container">
+          <label xml:lang="fr">Hôte Logistique · Docker</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-d-tech-shipment" x="67" y="654" w="209" h="49" xsi:type="Element" elementRef="id-d-tech-shipment">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-d-tech-stock" x="426" y="654" w="209" h="49" xsi:type="Element" elementRef="id-d-tech-stock">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-d-tech-pg-logistics" x="228" y="822" w="247" h="49" xsi:type="Element" elementRef="id-d-tech-pg-logistics">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-d-tech-sales" x="716" y="599" w="270" h="311" xsi:type="Container">
+          <label xml:lang="fr">Hôte Ventes · Docker</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-d-tech-order" x="747" y="654" w="209" h="49" xsi:type="Element" elementRef="id-d-tech-order">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-d-tech-pg-sales" x="740" y="822" w="223" h="49" xsi:type="Element" elementRef="id-d-tech-pg-sales">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-d-tech-finance" x="1017" y="599" w="710" h="311" xsi:type="Container">
+          <label xml:lang="fr">Hôte Finance · Docker</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-d-tech-invoice" x="1047" y="654" w="209" h="49" xsi:type="Element" elementRef="id-d-tech-invoice">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-d-tech-payment" x="1488" y="654" w="209" h="49" xsi:type="Element" elementRef="id-d-tech-payment">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-d-tech-finance-mock" x="1256" y="822" w="235" h="49" xsi:type="Element" elementRef="id-d-tech-finance-mock">
+            <style>
+              <fillColor r="255" g="255" b="181"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-d-tech-client" x="1511" y="157" w="216" h="49" xsi:type="Element" elementRef="id-a-clients">
+          <style>
+            <fillColor r="255" g="128" b="128"/>
+            <font name="Sans" size="11" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <connection identifier="id-c-d-tech-client-kong" xsi:type="Relationship" relationshipRef="id-r-d-tech-client-kong" source="id-n-d-tech-client" target="id-n-d-tech-kong">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-d-tech-kong-camunda" xsi:type="Relationship" relationshipRef="id-r-d-tech-kong-camunda" source="id-n-d-tech-kong" target="id-n-d-tech-camunda">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-d-tech-kong-mule-orders" xsi:type="Relationship" relationshipRef="id-r-d-tech-kong-mule-orders" source="id-n-d-tech-kong" target="id-n-d-tech-mule-orders">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-d-tech-camunda-mule-execution" xsi:type="Relationship" relationshipRef="id-r-d-tech-camunda-mule-execution" source="id-n-d-tech-camunda" target="id-n-d-tech-mule-execution">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="658" y="300"/>
+          <bendpoint x="658" y="389"/>
+        </connection>
+        <connection identifier="id-c-d-tech-camunda-mule-orders" xsi:type="Relationship" relationshipRef="id-r-d-tech-camunda-mule-orders" source="id-n-d-tech-camunda" target="id-n-d-tech-mule-orders">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="680" y="267"/>
+          <bendpoint x="1120" y="267"/>
+          <bendpoint x="1120" y="429"/>
+        </connection>
+        <connection identifier="id-c-d-tech-mule-execution-camunda" xsi:type="Relationship" relationshipRef="id-r-d-tech-mule-execution-camunda" source="id-n-d-tech-mule-execution" target="id-n-d-tech-camunda">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="436" y="388"/>
+          <bendpoint x="426" y="346"/>
+          <bendpoint x="426" y="267"/>
+          <bendpoint x="526" y="236"/>
+        </connection>
+        <connection identifier="id-c-d-tech-mule-execution-stock" xsi:type="Relationship" relationshipRef="id-r-d-tech-mule-execution-stock" source="id-n-d-tech-mule-execution" target="id-n-d-tech-stock">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-d-tech-mule-execution-shipment" xsi:type="Relationship" relationshipRef="id-r-d-tech-mule-execution-shipment" source="id-n-d-tech-mule-execution" target="id-n-d-tech-shipment">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="405" y="517"/>
+          <bendpoint x="358" y="517"/>
+          <bendpoint x="358" y="579"/>
+          <bendpoint x="244" y="579"/>
+        </connection>
+        <connection identifier="id-c-d-tech-mule-orders-order" xsi:type="Relationship" relationshipRef="id-r-d-tech-mule-orders-order" source="id-n-d-tech-mule-orders" target="id-n-d-tech-order">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1110" y="542"/>
+          <bendpoint x="910" y="542"/>
+          <bendpoint x="910" y="628"/>
+        </connection>
+        <connection identifier="id-c-d-tech-mule-orders-invoice" xsi:type="Relationship" relationshipRef="id-r-d-tech-mule-orders-invoice" source="id-n-d-tech-mule-orders" target="id-n-d-tech-invoice">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-d-tech-mule-orders-payment" xsi:type="Relationship" relationshipRef="id-r-d-tech-mule-orders-payment" source="id-n-d-tech-mule-orders" target="id-n-d-tech-payment">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1480" y="537"/>
+          <bendpoint x="1592" y="537"/>
+        </connection>
+        <connection identifier="id-c-d-tech-shipment-rabbitmq" xsi:type="Relationship" relationshipRef="id-r-d-tech-shipment-rabbitmq" source="id-n-d-tech-shipment" target="id-n-d-tech-rabbitmq">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="220" y="558"/>
+          <bendpoint x="220" y="493"/>
+        </connection>
+        <connection identifier="id-c-d-tech-rabbitmq-mule-execution" xsi:type="Relationship" relationshipRef="id-r-d-tech-rabbitmq-mule-execution" source="id-n-d-tech-rabbitmq" target="id-n-d-tech-mule-execution">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-d-tech-camunda-pg-workflow" xsi:type="Relationship" relationshipRef="id-r-d-tech-camunda-pg-workflow" source="id-n-d-tech-camunda" target="id-n-d-tech-pg-workflow">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-d-tech-shipment-pg-logistics" xsi:type="Relationship" relationshipRef="id-r-d-tech-shipment-pg-logistics" source="id-n-d-tech-shipment" target="id-n-d-tech-pg-logistics">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="172" y="768"/>
+          <bendpoint x="284" y="768"/>
+        </connection>
+        <connection identifier="id-c-d-tech-stock-pg-logistics" xsi:type="Relationship" relationshipRef="id-r-d-tech-stock-pg-logistics" source="id-n-d-tech-stock" target="id-n-d-tech-pg-logistics">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="530" y="768"/>
+          <bendpoint x="418" y="768"/>
+        </connection>
+        <connection identifier="id-c-d-tech-order-pg-sales" xsi:type="Relationship" relationshipRef="id-r-d-tech-order-pg-sales" source="id-n-d-tech-order" target="id-n-d-tech-pg-sales">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-d-tech-invoice-finance-mock" xsi:type="Relationship" relationshipRef="id-r-d-tech-invoice-finance-mock" source="id-n-d-tech-invoice" target="id-n-d-tech-finance-mock">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1152" y="768"/>
+          <bendpoint x="1310" y="768"/>
+        </connection>
+        <connection identifier="id-c-d-tech-payment-finance-mock" xsi:type="Relationship" relationshipRef="id-r-d-tech-payment-finance-mock" source="id-n-d-tech-payment" target="id-n-d-tech-finance-mock">
+          <style lineWidth="1">
+            <font name="Sans" size="10" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1592" y="768"/>
+          <bendpoint x="1435" y="768"/>
+        </connection>
+      </view>
     </diagrams>
   </views>
 </model>

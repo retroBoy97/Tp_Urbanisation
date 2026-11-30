@@ -4,9 +4,18 @@ Owner: Iyed. Final deliverable: one Open Exchange XML with all views (motivation
 
 | File | Content |
 |---|---|
-| `LogiSphere_OpenExchange.xml` | Current model, **v3.2**: unified view (drivers, goals, outcomes, principles), application views AS-IS and TO-BE |
+| `LogiSphere_OpenExchange.xml` | Shared model with the unified view, the AS-IS and TO-BE application views, and the Phase D deployment view |
+| `LogiSphere_Deployment_Phase_D.png` | Phase D view exported from Archi for review and report inclusion |
 
 Import in Archi: **File > Import > Open Exchange XML Model**. Export a view as an image: open the view, **File > Export > View As Image…**, PNG, scale 200 %, file name without `:` (Windows refuses it).
+
+## Phase D deployment view
+
+Open **Phase D · Déploiement du POC LogiSphere** in the shared model. The view follows the [full integration path](../Docs/STATUS_processes.md#1-what-works-today), with ports from [Compose](../compose.yaml) and the [middleware guide](../README.md#52-the-three-components).
+
+The proposed layout puts Kong, Camunda, the two Mule applications, and RabbitMQ on separate hosts for each of those four roles. Ventes, Logistique, and Finance each have their own proposed host. Each PostgreSQL container shares a host with its clients. Confirm these placements with the deployment owner before using the diagram as a record of the running system. The [Azure staging setup](../README.md#azure-staging) uses a single VM and a Caddy HTTPS entry point.
+
+The POC uses the in-memory Finance adapter. The accounting application and `BD Finance` belong to the target integration. For the team handoff, save the imported model as an `.archimate` file and share it with Iyed.
 
 ## Changes in v3 (Part 3)
 
