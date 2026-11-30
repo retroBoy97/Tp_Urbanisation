@@ -46,6 +46,8 @@ Full target chain (Gateway → Camunda → 2 ESBs → services, event through th
 python camunda/run_scenario.py --via-gateway --no-forward --errors
 ```
 
+For the Docker-only run with Finance events from the accounting app, follow the [accounting rehearsal](../services/finance-adapter/README.md#rehearse-the-workflow) with `--no-finance-events`. That run still uses the script to forward the delivery event.
+
 ## Sample output (2026-11-29, fresh stacks)
 
 ```

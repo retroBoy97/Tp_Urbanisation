@@ -36,16 +36,17 @@ def error_doc(erreur: str, message: str) -> dict:
     return {"model": Erreur, "content": {"application/json": {"example": {"erreur": erreur, "message": message}}}}
 
 
-def create_app(name: str) -> FastAPI:
+def create_app(name: str, lifespan=None) -> FastAPI:
     """Build a FastAPI app with the common error format and a /health endpoint.
 
     Args:
         name (str): service name, shown in Swagger and the OpenAPI file
+        lifespan: optional startup and shutdown context manager
 
     Returns:
         FastAPI: the app, ready to receive the service's endpoints
     """
-    app = FastAPI(title=name, version="1.0.0",
+    app = FastAPI(title=name, version="1.0.0", lifespan=lifespan,
                   responses={422: error_doc("DONNEES_INVALIDES", "articles.0.quantite : Input should be greater than 0")})
 
     @app.exception_handler(ApiError)

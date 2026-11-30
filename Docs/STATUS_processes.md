@@ -17,7 +17,7 @@ ShipmentService ──AMQP──▶ RabbitMQ (:5672, queue livraison.confirmee) 
 
 Command: `python camunda/run_scenario.py --via-gateway --no-forward --errors` → `Scenario completed.`, exit 0, 0 incidents. One order goes RECUE → … → PAYEE; Process 1 ends `LIVREE`, Process 2 ends `PAYEE`; the two refusal paths (unknown merchant, out of stock) end correctly. Queue stats for the run: 1 published, 1 delivered, 1 acked, 0 left.
 
-**Still TEMPORARY** (sent by the script, labelled `[TEMPORARY]`): the Finance events `FactureValidee` and `PaiementEnregistre`. They wait for the accounting stand-in + Finance adapter (Saidi) and their relay through ESB Commandes & Finance (Maher), after the payment decision (section 4, item 4).
+**Still TEMPORARY** (sent by the script, labelled `[TEMPORARY]`): the Finance events `FactureValidee` and `PaiementEnregistre`. The [local accounting rehearsal](../services/finance-adapter/README.md) now generates both events directly from the accounting app. The full ESB run still needs the relay through ESB Commandes & Finance (Maher) and the payment decision in section 4, item 4.
 
 ## 2. How to run the full chain
 
@@ -71,7 +71,7 @@ Evidence (logs, queue stats, Camunda history, TCP traces) is kept outside the re
 ## 5. Next steps
 
 1. Decisions 1 to 4 above (owners named). Once agreed, the BPMN changes are applied on a branch and the full chain is re-run.
-2. Saidi: accounting stand-in + Finance adapter events; Maher: relay. Then the scenario runs with `--no-finance-events` and nothing is TEMPORARY.
+2. Maher: relay the Finance adapter events through ESB Commandes & Finance. Then rerun the full ESB scenario with `--no-finance-events`.
 3. Maher: items 5 to 8. Then Yassine: multi-machine deployment (step 1.10), re-run of the scenario across machines, evidence for Salma.
 4. Report: Fig. 6 and its text are ready (Iyed); results section uses section 3 of this file.
 

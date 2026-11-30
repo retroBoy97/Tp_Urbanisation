@@ -23,7 +23,7 @@ docker compose up -d --build --wait
 uv run --with httpx==0.29.0 python camunda/run_scenario.py --errors
 ```
 
-The root `compose.yaml` starts Camunda in direct mode with the services, PostgreSQL, RabbitMQ, and the mock Finance adapter. The scenario forwards the delivery event and supplies the Finance events. For the Mule ESBs and Kong, see [Running everything, in order](#54-running-everything-in-order).
+The root `compose.yaml` starts Camunda in direct mode with the services, PostgreSQL, RabbitMQ, and the persistent Finance adapter. The default scenario supplies the delivery and Finance events. Use the [accounting rehearsal](services/finance-adapter/README.md) to generate Finance events from the accounting app. For the Mule ESBs and Kong, see [Running everything, in order](#54-running-everything-in-order).
 
 If the old separate projects are still running, stop their containers to free the ports. This keeps their data in the old volumes:
 
@@ -88,7 +88,7 @@ Tp_Lilia/
     ├── shipment-service/          Deliveries and the Livraison confirmée event (BD Logistique)
     ├── invoice-service/           Invoicing through the Finance adapter
     ├── payment-service/           Payments through the Finance adapter
-    └── mock-finance-adapter/      Temporary Finance adapter for testing (see 3.8)
+    └── finance-adapter/           Accounting simulation, file adapter and Finance event outbox
 ```
 
 ## 3. Step 1 – Business services and data contracts
@@ -124,7 +124,7 @@ These files are generated from the code by `services/export_contracts.py` (see 3
 | **InvoiceService** | 8004 | Generates the invoice of a delivered order in the legacy accounting application, through the Finance adapter. |
 | **PaymentService** | 8005 | Records a merchant's payment in the legacy accounting application, through the Finance adapter. |
 
-`common/` holds the code shared by all services: the message models (single source of the contracts), the common error format and the Finance adapter client. `mock-finance-adapter/` provides a temporary implementation of the adapter interface, so the invoicing and payment services can run before the real adapter is connected (see 3.8).
+`common/` holds the code shared by all services: the message models (single source of the contracts), the common error format and the Finance adapter client. `finance-adapter/` connects the invoice and payment services to the simulated legacy accounting application. See the [Finance guide](services/finance-adapter/README.md) for the accounting commands.
 
 Each service folder follows the same structure:
 
@@ -146,7 +146,7 @@ python demo_flow.py            # add --errors to also show rejected requests
 
 ### 3.6 `compose.yaml`
 
-The root Compose file also manages the five business services, the mock Finance adapter, RabbitMQ, and the two business databases initialised from their `db.sql` files. To start only the business services and their dependencies, run from the repository root:
+The root Compose file also manages the five business services, the Finance adapter and its SQLite database, RabbitMQ, and the two business databases initialised from their `db.sql` files. To start only the business services and their dependencies, run from the repository root:
 
 ```bash
 docker compose up -d --build --wait order-service stock-service shipment-service invoice-service payment-service finance-adapter
@@ -176,7 +176,6 @@ Some elements exist only so the services can be tested before the rest of the ar
 
 | Temporary element | Replaced by | Responsible |
 |---|---|---|
-| `mock-finance-adapter/`: in-memory stand-in for the Finance adapter | The real Finance adapter (file or SOAP) and the simulated legacy accounting application with its BD Finance | Saidi |
 | `demo_flow.py` and manual calls: the steps are chained by hand, playing the orchestrator's role | The two processes modelled in BPMN and executed by Camunda, including the *Livraison confirmée* message event | Chedli (BPMN), Iyed (linking the processes to the services) |
 | Direct calls to the services' ports | Calls routed through the API Gateway and the two Mule ESBs | Maher |
 | RabbitMQ container in `compose.yaml`, default broker configuration | The broker chosen and configured for the event bus | Maher |

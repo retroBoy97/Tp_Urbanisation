@@ -52,7 +52,7 @@ Each service exposes an interactive documentation page (Swagger UI) where every 
 | ShipmentService | 8003 | http://localhost:8003/docs | scheduleShipment, trackDelivery, confirmDelivery |
 | InvoiceService | 8004 | http://localhost:8004/docs | generateInvoice |
 | PaymentService | 8005 | http://localhost:8005/docs | recordPayment |
-| Finance adapter (mock) | 8090 | http://localhost:8090/docs | generateInvoice, recordPayment |
+| Finance adapter | 8090 | http://localhost:8090/docs | generateInvoice, recordPayment |
 | RabbitMQ | 5672 / 15672 | http://localhost:15672 (`guest` / `guest`) | Broker / management dashboard |
 
 Every service also answers `GET /health` with `{"status": "ok"}`.
@@ -118,7 +118,7 @@ Services are configured through environment variables set in the root `compose.y
 RABBITMQ_URL: amqp://guest:guest@broker-machine:5672/
 ```
 
-**Connecting the real Finance adapter.** Set `FINANCE_ADAPTER_URL` for InvoiceService and PaymentService to the adapter's address, then stop the mock (`docker compose stop finance-adapter`). The adapter must implement [`contracts/finance-adapter.yaml`](../contracts/finance-adapter.yaml).
+**Finance adapter.** Compose connects InvoiceService and PaymentService to the file-based adapter. See the [Finance guide](finance-adapter/README.md) for the database, accounting commands, and event routing. Set `FINANCE_ADAPTER_URL` on both services if the adapter runs on another machine.
 
 ## Databases
 
@@ -150,4 +150,4 @@ export DATABASE_URL=postgresql://order_user:order_pwd@localhost:5432/bd_ventes
 uvicorn --app-dir order-service order_service:app --port 8001 --reload
 ```
 
-The service needs a reachable PostgreSQL database initialised with its `db.sql`. InvoiceService, PaymentService and the mock adapter need no database.
+The service needs a reachable PostgreSQL database initialised with its `db.sql`. InvoiceService and PaymentService reach the accounting database through the Finance adapter.

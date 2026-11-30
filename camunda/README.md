@@ -139,15 +139,15 @@ Content-Type: application/json
 
 `PaiementEnregistre` is the message already defined in [`contracts/README.md`](../contracts/README.md). `FactureValidee` is new: `{type, commandeId, factureId}`.
 
-**To be built by the owners of these components** (the process is ready and waits for them):
+**Finance integration status**
 
 | Component | Change | Responsible |
 |---|---|---|
-| Accounting application and Finance adapter | Detect the validation of an invoice and the entry of a payment, and send `FactureValidee` / `PaiementEnregistre` | Saidi |
+| Accounting application and Finance adapter | Persists accounting actions and sends `FactureValidee` / `PaiementEnregistre` in the [local rehearsal](../services/finance-adapter/README.md) | Saidi |
 | PaymentService | Reports the payments entered in the accounting application, instead of writing them there (`recordPayment` today) | Services owner |
 | ESB Commandes & Finance | Forwards both messages to `POST /engine-rest/message` | Maher |
 
-Until then, both messages can be sent by hand with the request above.
+The local rehearsal sends both messages directly to Camunda. For ESB routing, point the adapter at Maher's relay once it is available.
 
 ## Starting an order (API Gateway)
 
