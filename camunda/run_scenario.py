@@ -307,22 +307,22 @@ def nominal(forward: bool, finance_events: bool, pause_before_invoice: bool = Fa
     p2 = p2_list[0]["id"]
     step("Camunda: Process 2 started by the same event", f"instance {p2}")
 
-    wait_for("Process 2 waiting for FactureValidee", lambda: waiting_for_message(p2, "FactureValidee"), p2,
-             timeout=600 if pause_before_invoice else TIMEOUT, tolerate_incidents=pause_before_invoice)
-    facture_id, montant = variable(p2, "factureId"), variable(p2, "montantTotal")
+    invoice_timeout = 600 if pause_before_invoice else TIMEOUT
+    if finance_events:
+        wait_for("Process 2 waiting for FactureValidee", lambda: waiting_for_message(p2, "FactureValidee"), p2,
+                 timeout=invoice_timeout, tolerate_incidents=pause_before_invoice)
+    facture_id = wait_for("the accounting invoice", lambda: variable(p2, "factureId"), p2,
+                          timeout=invoice_timeout, tolerate_incidents=pause_before_invoice)
+    montant = variable(p2, "montantTotal")
     step("Camunda: invoice generated in the accounting application", f"{facture_id}, {montant} TND")
 
     if finance_events:
         send_message("FactureValidee", commande_id, {"factureId": {"value": facture_id, "type": "String"}})
         step("[TEMPORARY] FactureValidee sent (stands in for the accounting app + Finance adapter)")
-    else:
-        print("  ..  waiting for the accountant to validate the invoice in the accounting application")
-    expect_status(commande_id, "FACTUREE")
-    step("OrderService: status FACTUREE")
-
-    wait_for("Process 2 waiting for PaiementEnregistre",
-             lambda: waiting_for_message(p2, "PaiementEnregistre"), p2)
-    if finance_events:
+        expect_status(commande_id, "FACTUREE")
+        step("OrderService: status FACTUREE")
+        wait_for("Process 2 waiting for PaiementEnregistre",
+                 lambda: waiting_for_message(p2, "PaiementEnregistre"), p2)
         send_message("PaiementEnregistre", commande_id, {
             "factureId": {"value": facture_id, "type": "String"},
             "referencePaiement": {"value": "VIR-2026-0042", "type": "String"},
@@ -330,7 +330,10 @@ def nominal(forward: bool, finance_events: bool, pause_before_invoice: bool = Fa
         })
         step("[TEMPORARY] PaiementEnregistre sent (stands in for the accounting app + Finance adapter)")
     else:
-        print("  ..  waiting for the accountant to enter the payment in the accounting application")
+        print("  ..  waiting for the accountant to validate the invoice and record payment")
+        # Accounting can send both messages between polls, and PAYEE requires FACTUREE.
+        wait_for("the order to be invoiced", lambda: order_status(commande_id) in ("FACTUREE", "PAYEE"), p2)
+        step("OrderService: invoicing confirmed")
 
     wait_for("Process 2 to end", lambda: ended_at(p2) == "commandePayee", p2)
     expect_status(commande_id, "PAYEE")

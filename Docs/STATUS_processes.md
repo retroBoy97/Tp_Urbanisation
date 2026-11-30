@@ -17,7 +17,7 @@ ShipmentService ──AMQP──▶ RabbitMQ (:5672, queue livraison.confirmee) 
 
 Command: `python camunda/run_scenario.py --via-gateway --no-forward --errors` → `Scenario completed.`, exit 0, 0 incidents. One order goes RECUE → … → PAYEE; Process 1 ends `LIVREE`, Process 2 ends `PAYEE`; the two refusal paths (unknown merchant, out of stock) end correctly. Queue stats for the run: 1 published, 1 delivered, 1 acked, 0 left.
 
-**Still TEMPORARY** (sent by the script, labelled `[TEMPORARY]`): the Finance events `FactureValidee` and `PaiementEnregistre`. They wait for the accounting stand-in + Finance adapter (Saidi) and their relay through ESB Commandes & Finance (Maher), after the payment decision (section 4, item 4).
+**November 30 follow-up.** The Finance adapter now sends both events through `POST /finance/events` on ESB Commandes & Finance. The local run used Kong, both Mule applications (Mule EE 4.12.6), RabbitMQ and Camunda with `--via-gateway --no-forward --no-finance-events --errors`. Kong returned `PAYEE` for `CMD-4`, both BPMN instances completed with zero incidents, and RabbitMQ acknowledged the delivery event. This run used the current two-event BPMN.
 
 ## 2. How to run the full chain
 
@@ -25,7 +25,7 @@ Command: `python camunda/run_scenario.py --via-gateway --no-forward --errors` �
 |---|---|---|---|
 | 1 | Services, databases, RabbitMQ, Camunda, Kong | Start the [root stack with ESB routing](../README.md#54-running-everything-in-order) | 8000–8005, 8080, 8090, 5672/15672 |
 | 2 | Both ESBs | Anypoint Studio: import `esb-execution` and `esb-orders-finance` (copy into workspace), run both in one run configuration | 8081, 8082 |
-| 3 | Scenario | `uv run --with httpx==0.29.0 python camunda/run_scenario.py --via-gateway --no-forward --errors` | |
+| 3 | Scenario | `uv run --with httpx==0.29.0 python camunda/run_scenario.py --via-gateway --no-forward --no-finance-events --errors` | |
 
 Rules (each one cost us a failed run):
 - **Reset services and Camunda together.** From the repository root, `docker compose --profile gateway down -v` clears both sets of data. Order numbers restart at `CMD-1` and can collide with old Camunda instances if you reset the services alone.
@@ -71,7 +71,7 @@ Evidence (logs, queue stats, Camunda history, TCP traces) is kept outside the re
 ## 5. Next steps
 
 1. Decisions 1 to 4 above (owners named). Once agreed, the BPMN changes are applied on a branch and the full chain is re-run.
-2. Saidi: accounting stand-in + Finance adapter events; Maher: relay. Then the scenario runs with `--no-finance-events` and nothing is TEMPORARY.
+2. After agreeing on the payment design in section 4, rerun the full ESB scenario with `--no-finance-events`.
 3. Maher: items 5 to 8. Then Yassine: multi-machine deployment (step 1.10), re-run of the scenario across machines, evidence for Salma.
 4. Report: Fig. 6 and its text are ready (Iyed); results section uses section 3 of this file.
 

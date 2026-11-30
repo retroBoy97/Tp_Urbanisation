@@ -19,7 +19,7 @@ APPS = {
     "shipment-service.yaml": "shipment-service",
     "invoice-service.yaml": "invoice-service",
     "payment-service.yaml": "payment-service",
-    "finance-adapter.yaml": "mock-finance-adapter",
+    "finance-adapter.yaml": "finance-adapter",
 }
 
 

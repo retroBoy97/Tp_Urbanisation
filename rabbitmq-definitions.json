@@ -23,7 +23,9 @@
       "name": "guest",
       "password_hash": "+KN/hOhwhESuO31ovv0CwO0O080Htz4MiO+TS28x5g4N+qxl",
       "hashing_algorithm": "rabbit_password_hashing_sha256",
-      "tags": ["administrator"],
+      "tags": [
+        "administrator"
+      ],
       "limits": {}
     }
   ],
@@ -44,6 +46,14 @@
     }
   ],
   "queues": [
+    {
+      "name": "livraison.confirmee",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "type": "classic",
+      "arguments": {}
+    },
     {
       "name": "livraison.confirmee.dlq",
       "vhost": "/",
@@ -66,6 +76,27 @@
         "dead-letter-exchange": "",
         "dead-letter-routing-key": "livraison.confirmee.dlq"
       }
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "logisphere.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "bindings": [
+    {
+      "source": "logisphere.events",
+      "vhost": "/",
+      "destination": "livraison.confirmee",
+      "destination_type": "queue",
+      "routing_key": "livraison.confirmee",
+      "arguments": {}
     }
   ]
 }

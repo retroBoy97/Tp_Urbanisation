@@ -11,7 +11,7 @@ Never calls ESB Exécution directly — only Camunda talks to both ESBs.
 
 Status: 5/5 operations built and tested (`validateOrder`, `updateOrderStatus`, `generateInvoice`, `recordPayment`, `getOrder`). Mule / Anypoint Studio project (Mule Server 4.12.2 EE), built by hand rather than imported from a spec, since Anypoint Studio does not support importing the project's OpenAPI 3.1 contracts.
 
-Pending: the Finance-message relay (`FactureValidee`/`PaiementEnregistre` → Camunda), blocked on Saidi's real Finance adapter — see `camunda/README.md` → *Finance events*.
+The [Finance adapter](../services/finance-adapter/README.md) sends `FactureValidee` and `PaiementEnregistre` to `POST /finance/events`. Mule forwards them to Camunda's `POST /engine-rest/message`, preserving its response status so the adapter can retry a failed correlation. Override `camunda.host` and `camunda.port` when Mule and Camunda run on different hosts.
 
 **Listens on port `8082`.**
 

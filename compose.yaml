@@ -93,9 +93,17 @@ services:
       FINANCE_ADAPTER_URL: http://finance-adapter:8090
 
   finance-adapter:
-    build: { context: ./services, dockerfile: mock-finance-adapter/Dockerfile }
+    build: { context: ./services, dockerfile: finance-adapter/Dockerfile }
     restart: unless-stopped
     ports: ["8090:8090"]
+    environment:
+      FINANCE_DB: /data/finance.sqlite3
+      FINANCE_EVENT_URL: ${FINANCE_EVENT_URL:-http://camunda:8080/engine-rest/message}
+      FINANCE_ORDER_URL: http://order-service:8001
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - finance-data:/data
 
   pg-camunda:
     image: postgres:16
@@ -162,3 +170,4 @@ volumes:
   logistique-data:
   rabbitmq-data:
   camunda-data:
+  finance-data:

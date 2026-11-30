@@ -6,7 +6,6 @@ This document explains, for each team member, what they need from the **services
 
 | Placeholder | Owner |
 |---|---|
-| In-memory mock of the Finance adapter (`services/mock-finance-adapter/`) | 🚨 [Saidi](#-saidi) |
 | RabbitMQ container and default broker configuration | 🚨 [Maher](#-maher) |
 
 **Read first:** [`README.md`](README.md) (overview), [`services/README.md`](services/README.md) (how to run, call order, configuration) and [`contracts/README.md`](contracts/README.md) (message formats, identifiers, errors).
@@ -78,12 +77,7 @@ This document explains, for each team member, what they need from the **services
 - `POST /paiements {commandeId, factureId, referencePaiement, montant}` → `201 PaiementEnregistre`. Return `404 INTROUVABLE` for an unknown invoice and `422 DONNEES_INVALIDES` if the amount does not settle the invoice.
 - Errors use the common format `{"erreur": "...", "message": "..."}`. They are passed back to the caller unchanged.
 
-**Placeholder: the mock Finance adapter**
-- *What was done:* `services/mock-finance-adapter/` implements the contract above in memory. There is no accounting application, no BD Finance, and no SOAP or file exchange, and the data is lost on restart.
-- *Why:* so InvoiceService and PaymentService could be built and tested before the real adapter exists.
-- *To build yourself:* the simulated legacy accounting application with BD Finance, and the real adapter between it and the services. To switch the services to it, set `FINANCE_ADAPTER_URL` to your adapter's address and stop the mock (`services/README.md` → *Configuration*).
-
----
+The [accounting simulation and file adapter](services/finance-adapter/README.md) replace the prototype and persist data in BD Finance. Use the linked rehearsal to verify the Finance events with Camunda. The Orders & Finance ESB relay is a separate integration step.
 
 ## Yassine
 **Task:** deploy the services, ESBs, Camunda, broker and databases on separate machines and show that they communicate during a request.
@@ -155,7 +149,7 @@ This document explains, for each team member, what they need from the **services
 | PostgreSQL, one database per department, one database user per service | One master application per data item; each service can only write its own tables |
 | RabbitMQ (default broker) | Simple to run, supported by Mule; to be confirmed with Maher |
 | Docker containers | Identical execution on every machine, which is needed for the multi-machine deployment |
-| Mock Finance adapter | The services can be tested independently of the legacy accounting application |
+| Finance adapter | File exchange keeps the business services independent of the accounting database |
 
 Details: `README.md` → *Step 1*, `contracts/README.md`.
 

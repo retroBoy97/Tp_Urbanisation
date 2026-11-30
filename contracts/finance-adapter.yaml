@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Finance adapter (mock)
+  title: Finance adapter
   version: 1.0.0
 paths:
   /health:
@@ -33,7 +33,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/FactureGeneree'
         '422':
-          description: Unprocessable Entity
+          description: Unprocessable Content
           content:
             application/json:
               schema:
@@ -41,6 +41,15 @@ paths:
               example:
                 erreur: DONNEES_INVALIDES
                 message: 'articles.0.quantite : Input should be greater than 0'
+        '502':
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: ADAPTATEUR_INDISPONIBLE
+                message: Application comptable indisponible
   /paiements:
     post:
       summary: Save Payment
@@ -60,7 +69,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaiementEnregistre'
         '422':
-          description: Unprocessable Entity
+          description: Unprocessable Content
           content:
             application/json:
               schema:
@@ -77,6 +86,15 @@ paths:
               example:
                 erreur: INTROUVABLE
                 message: Facture FAC-99 inconnue
+        '502':
+          description: Bad Gateway
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erreur'
+              example:
+                erreur: ADAPTATEUR_INDISPONIBLE
+                message: Application comptable indisponible
 components:
   schemas:
     DemandeFacture:

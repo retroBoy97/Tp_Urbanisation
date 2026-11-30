@@ -23,7 +23,7 @@ docker compose up -d --build --wait
 uv run --with httpx==0.29.0 python camunda/run_scenario.py --errors
 ```
 
-The root `compose.yaml` starts Camunda in direct mode with the services, PostgreSQL, RabbitMQ, and the mock Finance adapter. The scenario forwards the delivery event and supplies the Finance events. For the Mule ESBs and Kong, see [Running everything, in order](#54-running-everything-in-order).
+The root `compose.yaml` starts Camunda in direct mode with the services, PostgreSQL, RabbitMQ, and the persistent Finance adapter. The default scenario supplies the delivery and Finance events. Use the [accounting rehearsal](services/finance-adapter/README.md) to generate Finance events from the accounting app. For the Mule ESBs and Kong, see [Running everything, in order](#54-running-everything-in-order).
 
 If the old separate projects are still running, stop their containers to free the ports. This keeps their data in the old volumes:
 
@@ -88,7 +88,7 @@ Tp_Lilia/
     ├── shipment-service/          Deliveries and the Livraison confirmée event (BD Logistique)
     ├── invoice-service/           Invoicing through the Finance adapter
     ├── payment-service/           Payments through the Finance adapter
-    └── mock-finance-adapter/      Temporary Finance adapter for testing (see 3.8)
+    └── finance-adapter/           Accounting simulation, file adapter and Finance event outbox
 ```
 
 ## 3. Step 1 – Business services and data contracts
@@ -124,7 +124,7 @@ These files are generated from the code by `services/export_contracts.py` (see 3
 | **InvoiceService** | 8004 | Generates the invoice of a delivered order in the legacy accounting application, through the Finance adapter. |
 | **PaymentService** | 8005 | Records a merchant's payment in the legacy accounting application, through the Finance adapter. |
 
-`common/` holds the code shared by all services: the message models (single source of the contracts), the common error format and the Finance adapter client. `mock-finance-adapter/` provides a temporary implementation of the adapter interface, so the invoicing and payment services can run before the real adapter is connected (see 3.8).
+`common/` holds the code shared by all services: the message models (single source of the contracts), the common error format and the Finance adapter client. `finance-adapter/` connects the invoice and payment services to the simulated legacy accounting application. See the [Finance guide](services/finance-adapter/README.md) for the accounting commands.
 
 Each service folder follows the same structure:
 
@@ -146,7 +146,7 @@ python demo_flow.py            # add --errors to also show rejected requests
 
 ### 3.6 `compose.yaml`
 
-The root Compose file also manages the five business services, the mock Finance adapter, RabbitMQ, and the two business databases initialised from their `db.sql` files. To start only the business services and their dependencies, run from the repository root:
+The root Compose file also manages the five business services, the Finance adapter and its SQLite database, RabbitMQ, and the two business databases initialised from their `db.sql` files. To start only the business services and their dependencies, run from the repository root:
 
 ```bash
 docker compose up -d --build --wait order-service stock-service shipment-service invoice-service payment-service finance-adapter
@@ -176,7 +176,6 @@ Some elements exist only so the services can be tested before the rest of the ar
 
 | Temporary element | Replaced by | Responsible |
 |---|---|---|
-| `mock-finance-adapter/`: in-memory stand-in for the Finance adapter | The real Finance adapter (file or SOAP) and the simulated legacy accounting application with its BD Finance | Saidi |
 | `demo_flow.py` and manual calls: the steps are chained by hand, playing the orchestrator's role | The two processes modelled in BPMN and executed by Camunda, including the *Livraison confirmée* message event | Chedli (BPMN), Iyed (linking the processes to the services) |
 | Direct calls to the services' ports | Calls routed through the API Gateway and the two Mule ESBs | Maher |
 | RabbitMQ container in `compose.yaml`, default broker configuration | The broker chosen and configured for the event bus | Maher |
@@ -221,7 +220,7 @@ Cockpit and Tasklist: http://localhost:8080/camunda (`demo` / `demo`).
 
 ### 5.1 Goal
 
-This step builds the middleware the project statement requires: the single external entry point (API Gateway), and the two ESBs that mediate between Camunda and the five services — including the one piece of real logic in either ESB, relaying the *Livraison confirmée* event from the broker into Camunda. Full guides: [`api-gateway/README.md`](api-gateway/README.md), [`esb-execution/README.md`](esb-execution/README.md), [`esb-orders-finance/README.md`](esb-orders-finance/README.md).
+This step builds the middleware the project statement requires: the single external entry point (API Gateway), and the two ESBs that mediate between Camunda and the five services — including the delivery relay from RabbitMQ and the Finance relay from the accounting adapter. Full guides: [`api-gateway/README.md`](api-gateway/README.md), [`esb-execution/README.md`](esb-execution/README.md), [`esb-orders-finance/README.md`](esb-orders-finance/README.md).
 
 ### 5.2 The three components
 
@@ -229,7 +228,7 @@ This step builds the middleware the project statement requires: the single exter
 |---|---|---|---|
 | API Gateway | Kong Gateway (Docker, DB-less) | `8000` | Single entry point for merchants; starts Process 1 via Camunda, or reads order status directly from ESB Commandes & Finance |
 | ESB Exécution | Mule (Anypoint Studio, Mule Server 4.12.2 EE) | `8081` | Mediates Stock/Shipment operations; also relays the *Livraison confirmée* broker event to Camunda |
-| ESB Commandes & Finance | Mule (Anypoint Studio, Mule Server 4.12.2 EE) | `8082` | Mediates Order/Invoice/Payment operations |
+| ESB Commandes & Finance | Mule (Anypoint Studio, Mule Server 4.12.2 EE) | `8082` | Mediates Order/Invoice/Payment operations and relays Finance events to Camunda |
 
 ### 5.3 Prerequisites
 
@@ -244,13 +243,14 @@ From the repository root, start the services, Camunda with ESB routing, and Kong
 ```bash
 ESB_EXECUTION_URL=http://host.docker.internal:8081 \
 ESB_ORDERS_FINANCE_URL=http://host.docker.internal:8082 \
+FINANCE_EVENT_URL=http://host.docker.internal:8082/finance/events \
 docker compose --profile gateway up -d --build --wait
 ```
 
 In Anypoint Studio, open `esb-execution` and `esb-orders-finance` and launch **both together from one Run Configuration**. Starting them separately can stop the first project because they share one embedded Mule runtime. If you have run the Docker-only scenario on the same broker, see the [scenario guide](camunda/SCENARIO.md#prerequisites) about queued demo events before starting Mule.
 
 ```bash
-uv run --with httpx==0.29.0 python camunda/run_scenario.py --via-gateway --no-forward --errors
+uv run --with httpx==0.29.0 python camunda/run_scenario.py --via-gateway --no-forward --no-finance-events --errors
 ```
 
-Verified end-to-end: a merchant order submitted through the Gateway runs all the way through Camunda, both ESBs and the real services, with Process 2 auto-starting once a delivery is confirmed.
+When the scenario prints the invoice number and amount, follow the [accounting steps](services/finance-adapter/README.md#rehearse-the-workflow) in a second terminal. The order reaches `PAYEE` after both Finance events pass through Mule.
