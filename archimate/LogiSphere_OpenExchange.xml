@@ -291,6 +291,31 @@
       <name xml:lang="fr">Adaptateur Finance simulé</name>
       <documentation xml:lang="fr">Conteneur finance-adapter, port 8090. Le POC utilise une simulation en mémoire. La cible prévoit le logiciel comptable et la BD Finance derrière un adaptateur fichier ou SOAP.</documentation>
     </element>
+
+    <element identifier="id-art-bd-ventes" xsi:type="Artifact">
+      <name xml:lang="fr">BD Ventes</name>
+      <documentation xml:lang="fr">Clients et commandes. Le CRM en est responsable.</documentation>
+    </element>
+    <element identifier="id-art-bd-stock" xsi:type="Artifact">
+      <name xml:lang="fr">Stock et réservations</name>
+      <documentation xml:lang="fr">Tables stock et reservations de la BD Logistique, écrites par StockService.</documentation>
+    </element>
+    <element identifier="id-art-bd-tournees" xsi:type="Artifact">
+      <name xml:lang="fr">Tournées et livraisons</name>
+      <documentation xml:lang="fr">Table tournees de la BD Logistique, écrite par ShipmentService.</documentation>
+    </element>
+    <element identifier="id-art-bd-finance" xsi:type="Artifact">
+      <name xml:lang="fr">BD Finance</name>
+      <documentation xml:lang="fr">Factures et paiements sous la responsabilité du logiciel comptable.</documentation>
+    </element>
+    <element identifier="id-art-bd-rh" xsi:type="Artifact">
+      <name xml:lang="fr">BD RH</name>
+      <documentation xml:lang="fr">Disponibilité des chauffeurs. Périmètre cible, hors POC.</documentation>
+    </element>
+    <element identifier="id-a-comptable" xsi:type="BusinessActor">
+      <name xml:lang="fr">Comptable</name>
+      <documentation xml:lang="fr">Valide les factures et saisit les paiements dans le logiciel comptable.</documentation>
+    </element>
   </elements>
   <relationships>
     <relationship identifier="id-r-ass-d-contin-g-preserv" source="id-d-contin" target="id-g-preserv" xsi:type="Association"/>
@@ -487,6 +512,137 @@
     <relationship identifier="id-r-d-tech-payment-finance-mock" source="id-d-tech-payment" target="id-d-tech-finance-mock" xsi:type="Flow">
       <name xml:lang="fr">HTTP/JSON :8090</name>
       <documentation xml:lang="fr">POST /paiements vers la simulation Finance.</documentation>
+    </relationship>
+
+    <relationship identifier="id-r-c-collaboration-wms-app" source="id-cn-wms" target="id-app-wms" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-collaboration-drivers-app" source="id-cn-chauff" target="id-app-chauff" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-collaboration-hr-app" source="id-ad-rh" target="id-app-paie" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-collaboration-crm-app" source="id-cn-crm" target="id-app-crm" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-collaboration-finance-app" source="id-ad-fin" target="id-app-compta" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-collaboration-merchant" source="id-a-clients" target="id-app-gw" xsi:type="Flow">
+      <name xml:lang="fr">API e-commerçants</name>
+    </relationship>
+    <relationship identifier="id-r-c-collaboration-submission" source="id-app-gw" target="id-app-camunda" xsi:type="Flow">
+      <name xml:lang="fr">Soumission</name>
+    </relationship>
+    <relationship identifier="id-r-c-collaboration-tracking" source="id-app-gw" target="id-esb-cf" xsi:type="Flow">
+      <name xml:lang="fr">Suivi</name>
+    </relationship>
+    <relationship identifier="id-r-c-collaboration-cam-ex" source="id-app-camunda" target="id-esb-ex" xsi:type="Flow">
+      <name xml:lang="fr">Appels logistiques</name>
+    </relationship>
+    <relationship identifier="id-r-c-collaboration-cam-cf" source="id-app-camunda" target="id-esb-cf" xsi:type="Flow">
+      <name xml:lang="fr">Appels Ventes et Finance</name>
+    </relationship>
+    <relationship identifier="id-r-c-collaboration-publish" source="id-svc-ship" target="id-app-bus" xsi:type="Flow">
+      <name xml:lang="fr">Publie la livraison</name>
+    </relationship>
+    <relationship identifier="id-r-c-collaboration-consume" source="id-app-bus" target="id-esb-ex" xsi:type="Flow">
+      <name xml:lang="fr">AMQP</name>
+    </relationship>
+    <relationship identifier="id-r-c-collaboration-delivery" source="id-esb-ex" target="id-app-camunda" xsi:type="Flow">
+      <name xml:lang="fr">Livraison confirmée</name>
+    </relationship>
+    <relationship identifier="id-r-c-collaboration-finance-events" source="id-ad-fin" target="id-esb-cf" xsi:type="Flow">
+      <name xml:lang="fr">Événements Finance</name>
+    </relationship>
+    <relationship identifier="id-r-c-collaboration-finance-camunda" source="id-esb-cf" target="id-app-camunda" xsi:type="Flow">
+      <name xml:lang="fr">Relais Finance</name>
+    </relationship>
+    <relationship identifier="id-r-c-donnees-cibles-merchant" source="id-a-clients" target="id-app-gw" xsi:type="Flow">
+      <name xml:lang="fr">Commande</name>
+    </relationship>
+    <relationship identifier="id-r-c-donnees-cibles-gateway" source="id-app-gw" target="id-app-camunda" xsi:type="Flow">
+      <name xml:lang="fr">Démarre</name>
+    </relationship>
+    <relationship identifier="id-r-c-donnees-cibles-cf" source="id-app-camunda" target="id-esb-cf" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-ex" source="id-app-camunda" target="id-esb-ex" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-svc-order" source="id-esb-cf" target="id-svc-order" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-svc-inv" source="id-esb-cf" target="id-svc-inv" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-svc-pay" source="id-esb-cf" target="id-svc-pay" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-svc-stock" source="id-esb-ex" target="id-svc-stock" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-svc-ship" source="id-esb-ex" target="id-svc-ship" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-ad-rh" source="id-esb-ex" target="id-ad-rh" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-inv-ad" source="id-svc-inv" target="id-ad-fin" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-pay-ad" source="id-svc-pay" target="id-ad-fin" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-ad-compta" source="id-ad-fin" target="id-app-compta" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-rh-ad" source="id-ad-rh" target="id-app-paie" xsi:type="Flow"/>
+    <relationship identifier="id-r-c-donnees-cibles-vente-data" source="id-app-crm" target="id-art-bd-ventes" xsi:type="Access" accessType="Write">
+      <name xml:lang="fr">Clients et commandes</name>
+    </relationship>
+    <relationship identifier="id-r-c-donnees-cibles-finance-data" source="id-app-compta" target="id-art-bd-finance" xsi:type="Access" accessType="Write">
+      <name xml:lang="fr">Factures et paiements</name>
+    </relationship>
+    <relationship identifier="id-r-c-donnees-cibles-rh-data" source="id-app-paie" target="id-art-bd-rh" xsi:type="Access" accessType="Write">
+      <name xml:lang="fr">Disponibilités</name>
+    </relationship>
+    <relationship identifier="id-r-c-donnees-cibles-stock-write" source="id-svc-stock" target="id-art-bd-stock" xsi:type="Access" accessType="Write"/>
+    <relationship identifier="id-r-c-donnees-cibles-shipment-write" source="id-svc-ship" target="id-art-bd-tournees" xsi:type="Access" accessType="Write"/>
+    <relationship identifier="id-r-c-flux-information-submit" source="id-a-clients" target="id-app-gw" xsi:type="Flow">
+      <name xml:lang="fr">1</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-begin" source="id-app-gw" target="id-app-camunda" xsi:type="Flow">
+      <name xml:lang="fr">2</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-validate-esb" source="id-app-camunda" target="id-esb-cf" xsi:type="Flow">
+      <name xml:lang="fr">3</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-validate" source="id-esb-cf" target="id-svc-order" xsi:type="Flow">
+      <name xml:lang="fr">3</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-logistics" source="id-app-camunda" target="id-esb-ex" xsi:type="Flow">
+      <name xml:lang="fr">3</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-stock" source="id-esb-ex" target="id-svc-stock" xsi:type="Flow">
+      <name xml:lang="fr">4</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-shipment" source="id-esb-ex" target="id-svc-ship" xsi:type="Flow">
+      <name xml:lang="fr">5</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-publish" source="id-svc-ship" target="id-app-bus" xsi:type="Flow">
+      <name xml:lang="fr">6</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-consume" source="id-app-bus" target="id-esb-ex" xsi:type="Flow">
+      <name xml:lang="fr">7</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-correlate" source="id-esb-ex" target="id-app-camunda" xsi:type="Flow">
+      <name xml:lang="fr">7, 8</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-track-gateway" source="id-a-clients" target="id-app-gw" xsi:type="Flow">
+      <name xml:lang="fr">11, 15</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-track-esb" source="id-app-gw" target="id-esb-cf" xsi:type="Flow">
+      <name xml:lang="fr">11, 15</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-update-track" source="id-esb-cf" target="id-svc-order" xsi:type="Flow">
+      <name xml:lang="fr">10, 11, 15</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-invoice" source="id-app-camunda" target="id-esb-cf" xsi:type="Flow">
+      <name xml:lang="fr">9</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-invoice-service" source="id-esb-cf" target="id-svc-inv" xsi:type="Flow">
+      <name xml:lang="fr">10</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-request-adapter" source="id-svc-inv" target="id-ad-fin" xsi:type="Flow">
+      <name xml:lang="fr">12</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-accounting-request" source="id-ad-fin" target="id-app-compta" xsi:type="Flow">
+      <name xml:lang="fr">12</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-accounting-event" source="id-app-compta" target="id-ad-fin" xsi:type="Flow">
+      <name xml:lang="fr">14</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-finance-relay" source="id-ad-fin" target="id-esb-cf" xsi:type="Flow">
+      <name xml:lang="fr">14</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-finance-message" source="id-esb-cf" target="id-app-camunda" xsi:type="Flow">
+      <name xml:lang="fr">14</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-payment" source="id-a-comptable" target="id-app-compta" xsi:type="Flow">
+      <name xml:lang="fr">13</name>
+    </relationship>
+    <relationship identifier="id-r-c-flux-information-persist" source="id-svc-order" target="id-art-bd-ventes" xsi:type="Access" accessType="ReadWrite">
+      <name xml:lang="fr">11, 15</name>
     </relationship>
   </relationships>
   <views>
@@ -1073,6 +1229,1116 @@
           </style>
           <bendpoint x="1592" y="768"/>
           <bendpoint x="1435" y="768"/>
+        </connection>
+      </view>
+
+      <view identifier="id-view-collaboration" xsi:type="Diagram">
+        <name xml:lang="fr">Vue de collaboration applicative</name>
+        <documentation xml:lang="fr">La soumission d’une commande démarre le processus 1. Le suivi passe par l’ESB Commandes &amp; Finance. Les deux ESB coopèrent via Camunda et le bus.</documentation>
+        <node identifier="id-n-collaboration-a-clients" xsi:type="Element" x="510" y="10" w="268" h="56" elementRef="id-a-clients">
+          <style>
+            <fillColor r="255" g="128" b="128"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <node identifier="id-n-collaboration-app-gw" xsi:type="Element" x="529" y="112" w="230" h="58" elementRef="id-app-gw">
+          <style>
+            <fillColor r="0" g="128" b="192"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <node identifier="id-n-collaboration-app-camunda" xsi:type="Element" x="514" y="223" w="260" h="65" elementRef="id-app-camunda">
+          <style>
+            <fillColor r="128" g="255" b="129"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <node identifier="id-n-collaboration-app-bus" xsi:type="Element" x="35" y="224" w="258" h="65" elementRef="id-app-bus">
+          <style>
+            <fillColor r="255" g="255" b="181"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <node identifier="id-n-collaboration-svc-ship" xsi:type="Element" x="48" y="357" w="232" h="60" elementRef="id-svc-ship">
+          <style>
+            <fillColor r="181" g="255" b="255"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <node identifier="id-n-collaboration-esbs" xsi:type="Container" x="325" y="331" w="1022" h="119">
+          <label xml:lang="fr">Mule</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-collaboration-esb-ex" xsi:type="Element" x="359" y="370" w="255" h="60" elementRef="id-esb-ex">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-collaboration-esb-cf" xsi:type="Element" x="1020" y="370" w="292" h="60" elementRef="id-esb-cf">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-collaboration-wms" xsi:type="Container" x="18" y="501" w="250" h="235">
+          <label xml:lang="fr">Logistique · Stock</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-collaboration-cn-wms" xsi:type="Element" x="30" y="536" w="226" h="67" elementRef="id-cn-wms">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-collaboration-app-wms" xsi:type="Element" x="30" y="639" w="226" h="71" elementRef="id-app-wms">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="13" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-collaboration-drivers" xsi:type="Container" x="288" y="501" w="250" h="235">
+          <label xml:lang="fr">Logistique · Livraison</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-collaboration-cn-chauff" xsi:type="Element" x="300" y="536" w="226" h="67" elementRef="id-cn-chauff">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-collaboration-app-chauff" xsi:type="Element" x="300" y="639" w="226" h="71" elementRef="id-app-chauff">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="13" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-collaboration-hr" xsi:type="Container" x="558" y="501" w="250" h="235">
+          <label xml:lang="fr">RH · Hors POC</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-collaboration-ad-rh" xsi:type="Element" x="570" y="536" w="226" h="67" elementRef="id-ad-rh">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-collaboration-app-paie" xsi:type="Element" x="570" y="639" w="226" h="71" elementRef="id-app-paie">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="13" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-collaboration-crm" xsi:type="Container" x="828" y="501" w="250" h="235">
+          <label xml:lang="fr">Ventes</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-collaboration-cn-crm" xsi:type="Element" x="840" y="536" w="226" h="67" elementRef="id-cn-crm">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-collaboration-app-crm" xsi:type="Element" x="840" y="639" w="226" h="71" elementRef="id-app-crm">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="13" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-collaboration-finance" xsi:type="Container" x="1098" y="501" w="250" h="235">
+          <label xml:lang="fr">Finance</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-collaboration-ad-fin" xsi:type="Element" x="1110" y="536" w="226" h="67" elementRef="id-ad-fin">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-collaboration-app-compta" xsi:type="Element" x="1110" y="639" w="226" h="71" elementRef="id-app-compta">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <connection identifier="id-c-collaboration-wms-connector" source="id-n-collaboration-esb-ex" target="id-n-collaboration-cn-wms" relationshipRef="id-r-com-esb-ex-cn-wms" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="217" y="476"/>
+          <bendpoint x="217" y="524"/>
+        </connection>
+        <connection identifier="id-c-collaboration-wms-app" source="id-n-collaboration-cn-wms" target="id-n-collaboration-app-wms" relationshipRef="id-r-c-collaboration-wms-app" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-collaboration-drivers-connector" source="id-n-collaboration-esb-ex" target="id-n-collaboration-cn-chauff" relationshipRef="id-r-com-esb-ex-cn-chauff" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="487" y="476"/>
+          <bendpoint x="487" y="524"/>
+        </connection>
+        <connection identifier="id-c-collaboration-drivers-app" source="id-n-collaboration-cn-chauff" target="id-n-collaboration-app-chauff" relationshipRef="id-r-c-collaboration-drivers-app" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-collaboration-hr-connector" source="id-n-collaboration-esb-ex" target="id-n-collaboration-ad-rh" relationshipRef="id-r-com-esb-ex-ad-rh" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="757" y="476"/>
+          <bendpoint x="757" y="524"/>
+        </connection>
+        <connection identifier="id-c-collaboration-hr-app" source="id-n-collaboration-ad-rh" target="id-n-collaboration-app-paie" relationshipRef="id-r-c-collaboration-hr-app" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-collaboration-crm-connector" source="id-n-collaboration-esb-cf" target="id-n-collaboration-cn-crm" relationshipRef="id-r-com-esb-cf-cn-crm" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1027" y="476"/>
+          <bendpoint x="1027" y="524"/>
+        </connection>
+        <connection identifier="id-c-collaboration-crm-app" source="id-n-collaboration-cn-crm" target="id-n-collaboration-app-crm" relationshipRef="id-r-c-collaboration-crm-app" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-collaboration-finance-connector" source="id-n-collaboration-esb-cf" target="id-n-collaboration-ad-fin" relationshipRef="id-r-com-esb-cf-ad-fin" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1297" y="476"/>
+          <bendpoint x="1297" y="524"/>
+        </connection>
+        <connection identifier="id-c-collaboration-finance-app" source="id-n-collaboration-ad-fin" target="id-n-collaboration-app-compta" relationshipRef="id-r-c-collaboration-finance-app" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-collaboration-merchant" source="id-n-collaboration-a-clients" target="id-n-collaboration-app-gw" relationshipRef="id-r-c-collaboration-merchant" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-collaboration-submission" source="id-n-collaboration-app-gw" target="id-n-collaboration-app-camunda" relationshipRef="id-r-c-collaboration-submission" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-collaboration-tracking" source="id-n-collaboration-app-gw" target="id-n-collaboration-esb-cf" relationshipRef="id-r-c-collaboration-tracking" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1150" y="140"/>
+          <bendpoint x="1150" y="332"/>
+        </connection>
+        <connection identifier="id-c-collaboration-cam-ex" source="id-n-collaboration-app-camunda" target="id-n-collaboration-esb-ex" relationshipRef="id-r-c-collaboration-cam-ex" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="565" y="308"/>
+          <bendpoint x="550" y="345"/>
+        </connection>
+        <connection identifier="id-c-collaboration-cam-cf" source="id-n-collaboration-app-camunda" target="id-n-collaboration-esb-cf" relationshipRef="id-r-c-collaboration-cam-cf" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="871" y="323"/>
+          <bendpoint x="1065" y="323"/>
+        </connection>
+        <connection identifier="id-c-collaboration-publish" source="id-n-collaboration-svc-ship" target="id-n-collaboration-app-bus" relationshipRef="id-r-c-collaboration-publish" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-collaboration-consume" source="id-n-collaboration-app-bus" target="id-n-collaboration-esb-ex" relationshipRef="id-r-c-collaboration-consume" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+          <bendpoint x="312" y="249"/>
+          <bendpoint x="312" y="389"/>
+        </connection>
+        <connection identifier="id-c-collaboration-delivery" source="id-n-collaboration-esb-ex" target="id-n-collaboration-app-camunda" relationshipRef="id-r-c-collaboration-delivery" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+          <bendpoint x="410" y="267"/>
+        </connection>
+        <connection identifier="id-c-collaboration-finance-events" source="id-n-collaboration-ad-fin" target="id-n-collaboration-esb-cf" relationshipRef="id-r-c-collaboration-finance-events" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+          <bendpoint x="1378" y="567"/>
+          <bendpoint x="1378" y="402"/>
+        </connection>
+        <connection identifier="id-c-collaboration-finance-camunda" source="id-n-collaboration-esb-cf" target="id-n-collaboration-app-camunda" relationshipRef="id-r-c-collaboration-finance-camunda" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+          <bendpoint x="1113" y="249"/>
+          <bendpoint x="970" y="249"/>
+        </connection>
+      </view>
+      <view identifier="id-view-donnees-cibles" xsi:type="Diagram">
+        <name xml:lang="fr">Vue de gestion des données cible</name>
+        <documentation xml:lang="fr">Découpage par département. La base Logistique est partagée et les services écrivent dans des tables distinctes. Le logiciel comptable reste maître de la BD Finance. Les RH restent hors POC.</documentation>
+        <node identifier="id-n-donnees-cibles-a-clients" xsi:type="Element" x="18" y="15" w="245" h="57" elementRef="id-a-clients">
+          <style>
+            <fillColor r="255" g="128" b="128"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <node identifier="id-n-donnees-cibles-app-gw" xsi:type="Element" x="372" y="15" w="205" h="57" elementRef="id-app-gw">
+          <style>
+            <fillColor r="0" g="128" b="192"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <node identifier="id-n-donnees-cibles-app-camunda" xsi:type="Element" x="686" y="15" w="300" h="57" elementRef="id-app-camunda">
+          <style>
+            <fillColor r="128" g="255" b="129"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <node identifier="id-n-donnees-cibles-esb-cf" xsi:type="Element" x="174" y="134" w="268" h="61" elementRef="id-esb-cf">
+          <style>
+            <fillColor r="0" g="128" b="192"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <node identifier="id-n-donnees-cibles-esb-ex" xsi:type="Element" x="918" y="134" w="258" h="61" elementRef="id-esb-ex">
+          <style>
+            <fillColor r="0" g="128" b="192"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </node>
+        <node identifier="id-n-donnees-cibles-ventes" xsi:type="Container" x="18" y="245" w="245" h="479">
+          <label xml:lang="fr">Ventes</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-donnees-cibles-svc-order" xsi:type="Element" x="36" y="285" w="210" h="56" elementRef="id-svc-order">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-app-crm" xsi:type="Element" x="36" y="392" w="210" h="59" elementRef="id-app-crm">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-art-bd-ventes" xsi:type="Element" x="36" y="631" w="210" h="63" elementRef="id-art-bd-ventes">
+            <style>
+              <fillColor r="255" g="255" b="181"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-donnees-cibles-finance" xsi:type="Container" x="281" y="245" w="409" h="479">
+          <label xml:lang="fr">Finance</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-donnees-cibles-svc-inv" xsi:type="Element" x="298" y="285" w="176" h="56" elementRef="id-svc-inv">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-svc-pay" xsi:type="Element" x="491" y="285" w="180" h="56" elementRef="id-svc-pay">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="12" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-ad-fin" xsi:type="Element" x="360" y="393" w="251" h="60" elementRef="id-ad-fin">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-app-compta" xsi:type="Element" x="360" y="500" w="251" h="82" elementRef="id-app-compta">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="13" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-art-bd-finance" xsi:type="Element" x="353" y="631" w="260" h="63" elementRef="id-art-bd-finance">
+            <style>
+              <fillColor r="255" g="255" b="181"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-donnees-cibles-log" xsi:type="Container" x="707" y="245" w="401" h="479">
+          <label xml:lang="fr">Logistique</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-donnees-cibles-svc-stock" xsi:type="Element" x="724" y="285" w="174" h="56" elementRef="id-svc-stock">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-svc-ship" xsi:type="Element" x="920" y="285" w="174" h="56" elementRef="id-svc-ship">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="12" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-app-wms" xsi:type="Element" x="724" y="385" w="174" h="86" elementRef="id-app-wms">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="11" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-app-chauff" xsi:type="Element" x="920" y="385" w="174" h="86" elementRef="id-app-chauff">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="13" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-bd-logistique" xsi:type="Container" x="722" y="584" w="371" h="127">
+            <label xml:lang="fr">BD Logistique</label>
+            <style>
+              <fillColor r="255" g="255" b="181"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+            <node identifier="id-n-donnees-cibles-art-bd-stock" xsi:type="Element" x="735" y="622" w="158" h="66" elementRef="id-art-bd-stock">
+              <style>
+                <fillColor r="255" g="255" b="255"/>
+                <font name="Sans" size="13" style="plain">
+                  <color r="0" g="0" b="0"/>
+                </font>
+              </style>
+            </node>
+            <node identifier="id-n-donnees-cibles-art-bd-tournees" xsi:type="Element" x="917" y="622" w="158" h="66" elementRef="id-art-bd-tournees">
+              <style>
+                <fillColor r="255" g="255" b="255"/>
+                <font name="Sans" size="13" style="plain">
+                  <color r="0" g="0" b="0"/>
+                </font>
+              </style>
+            </node>
+          </node>
+        </node>
+        <node identifier="id-n-donnees-cibles-rh" xsi:type="Container" x="1129" y="245" w="255" h="479">
+          <label xml:lang="fr">RH · Hors POC</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-donnees-cibles-ad-rh" xsi:type="Element" x="1147" y="285" w="220" h="66" elementRef="id-ad-rh">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-app-paie" xsi:type="Element" x="1147" y="392" w="220" h="77" elementRef="id-app-paie">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="13" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-donnees-cibles-art-bd-rh" xsi:type="Element" x="1147" y="631" w="220" h="63" elementRef="id-art-bd-rh">
+            <style>
+              <fillColor r="255" g="255" b="181"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <connection identifier="id-c-donnees-cibles-merchant" source="id-n-donnees-cibles-a-clients" target="id-n-donnees-cibles-app-gw" relationshipRef="id-r-c-donnees-cibles-merchant" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-gateway" source="id-n-donnees-cibles-app-gw" target="id-n-donnees-cibles-app-camunda" relationshipRef="id-r-c-donnees-cibles-gateway" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-cf" source="id-n-donnees-cibles-app-camunda" target="id-n-donnees-cibles-esb-cf" relationshipRef="id-r-c-donnees-cibles-cf" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="750" y="104"/>
+          <bendpoint x="305" y="104"/>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-ex" source="id-n-donnees-cibles-app-camunda" target="id-n-donnees-cibles-esb-ex" relationshipRef="id-r-c-donnees-cibles-ex" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="925" y="104"/>
+          <bendpoint x="1026" y="104"/>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-svc-order" source="id-n-donnees-cibles-esb-cf" target="id-n-donnees-cibles-svc-order" relationshipRef="id-r-c-donnees-cibles-svc-order" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="140" y="219"/>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-svc-inv" source="id-n-donnees-cibles-esb-cf" target="id-n-donnees-cibles-svc-inv" relationshipRef="id-r-c-donnees-cibles-svc-inv" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="386" y="219"/>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-svc-pay" source="id-n-donnees-cibles-esb-cf" target="id-n-donnees-cibles-svc-pay" relationshipRef="id-r-c-donnees-cibles-svc-pay" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="578" y="219"/>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-svc-stock" source="id-n-donnees-cibles-esb-ex" target="id-n-donnees-cibles-svc-stock" relationshipRef="id-r-c-donnees-cibles-svc-stock" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="853" y="219"/>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-svc-ship" source="id-n-donnees-cibles-esb-ex" target="id-n-donnees-cibles-svc-ship" relationshipRef="id-r-c-donnees-cibles-svc-ship" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1004" y="219"/>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-ad-rh" source="id-n-donnees-cibles-esb-ex" target="id-n-donnees-cibles-ad-rh" relationshipRef="id-r-c-donnees-cibles-ad-rh" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1315" y="219"/>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-inv-ad" source="id-n-donnees-cibles-svc-inv" target="id-n-donnees-cibles-ad-fin" relationshipRef="id-r-c-donnees-cibles-inv-ad" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-pay-ad" source="id-n-donnees-cibles-svc-pay" target="id-n-donnees-cibles-ad-fin" relationshipRef="id-r-c-donnees-cibles-pay-ad" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-ad-compta" source="id-n-donnees-cibles-ad-fin" target="id-n-donnees-cibles-app-compta" relationshipRef="id-r-c-donnees-cibles-ad-compta" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-rh-ad" source="id-n-donnees-cibles-ad-rh" target="id-n-donnees-cibles-app-paie" relationshipRef="id-r-c-donnees-cibles-rh-ad" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-order-crm" source="id-n-donnees-cibles-app-crm" target="id-n-donnees-cibles-svc-order" relationshipRef="id-r-rea-app-crm-svc-order" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-wms-stock" source="id-n-donnees-cibles-app-wms" target="id-n-donnees-cibles-svc-stock" relationshipRef="id-r-rea-app-wms-svc-stock" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-drivers-ship" source="id-n-donnees-cibles-app-chauff" target="id-n-donnees-cibles-svc-ship" relationshipRef="id-r-rea-app-chauff-svc-ship" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-vente-data" source="id-n-donnees-cibles-app-crm" target="id-n-donnees-cibles-art-bd-ventes" relationshipRef="id-r-c-donnees-cibles-vente-data" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-finance-data" source="id-n-donnees-cibles-app-compta" target="id-n-donnees-cibles-art-bd-finance" relationshipRef="id-r-c-donnees-cibles-finance-data" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-rh-data" source="id-n-donnees-cibles-app-paie" target="id-n-donnees-cibles-art-bd-rh" relationshipRef="id-r-c-donnees-cibles-rh-data" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-stock-write" source="id-n-donnees-cibles-svc-stock" target="id-n-donnees-cibles-art-bd-stock" relationshipRef="id-r-c-donnees-cibles-stock-write" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="907" y="366"/>
+          <bendpoint x="907" y="544"/>
+          <bendpoint x="874" y="544"/>
+          <bendpoint x="874" y="609"/>
+        </connection>
+        <connection identifier="id-c-donnees-cibles-shipment-write" source="id-n-donnees-cibles-svc-ship" target="id-n-donnees-cibles-art-bd-tournees" relationshipRef="id-r-c-donnees-cibles-shipment-write" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1102" y="366"/>
+          <bendpoint x="1102" y="542"/>
+          <bendpoint x="1041" y="542"/>
+          <bendpoint x="1041" y="609"/>
+        </connection>
+      </view>
+      <view identifier="id-view-flux-information" xsi:type="Diagram">
+        <name xml:lang="fr">Vue des flux d’information</name>
+        <documentation xml:lang="fr">Les numéros renvoient aux étapes du rapport. Les événements de Finance passent par le relais de l’ESB Commandes &amp; Finance. Le suivi de commande passe par Kong et OrderService.</documentation>
+        <node identifier="id-n-flux-information-p1" xsi:type="Container" x="9" y="12" w="1428" h="383">
+          <label xml:lang="fr">Processus 1 · Traitement et livraison</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-flux-information-client-1" xsi:type="Element" x="23" y="60" w="209" h="58" elementRef="id-a-clients">
+            <style>
+              <fillColor r="255" g="128" b="128"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-gw-1" xsi:type="Element" x="301" y="60" w="196" h="58" elementRef="id-app-gw">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-cam-1" xsi:type="Element" x="570" y="58" w="258" h="64" elementRef="id-app-camunda">
+            <style>
+              <fillColor r="128" g="255" b="129"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-cf-1" xsi:type="Element" x="905" y="58" w="265" h="64" elementRef="id-esb-cf">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-order-1" xsi:type="Element" x="1235" y="58" w="181" h="64" elementRef="id-svc-order">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-ex-1" xsi:type="Element" x="570" y="222" w="258" h="68" elementRef="id-esb-ex">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-bus-1" xsi:type="Element" x="247" y="222" w="232" h="68" elementRef="id-app-bus">
+            <style>
+              <fillColor r="255" g="255" b="181"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-stock-1" xsi:type="Element" x="963" y="189" w="213" h="56" elementRef="id-svc-stock">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-ship-1" xsi:type="Element" x="1200" y="292" w="216" h="57" elementRef="id-svc-ship">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <node identifier="id-n-flux-information-p2" xsi:type="Container" x="9" y="423" w="1428" h="413">
+          <label xml:lang="fr">Processus 2 · Facturation, paiement et suivi</label>
+          <style>
+            <fillColor r="234" g="234" b="234"/>
+            <font name="Sans" size="15" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <node identifier="id-n-flux-information-client-2" xsi:type="Element" x="23" y="476" w="209" h="58" elementRef="id-a-clients">
+            <style>
+              <fillColor r="255" g="128" b="128"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-gw-2" xsi:type="Element" x="301" y="476" w="196" h="58" elementRef="id-app-gw">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-cf-2" xsi:type="Element" x="557" y="475" w="265" h="62" elementRef="id-esb-cf">
+            <style>
+              <fillColor r="0" g="128" b="192"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-order-2" xsi:type="Element" x="950" y="475" w="185" h="62" elementRef="id-svc-order">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-db-2" xsi:type="Element" x="1223" y="475" w="190" h="62" elementRef="id-art-bd-ventes">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-cam-2" xsi:type="Element" x="60" y="660" w="275" h="69" elementRef="id-app-camunda">
+            <style>
+              <fillColor r="128" g="255" b="129"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-inv-2" xsi:type="Element" x="489" y="659" w="202" h="69" elementRef="id-svc-inv">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-ad-2" xsi:type="Element" x="792" y="656" w="240" h="73" elementRef="id-ad-fin">
+            <style>
+              <fillColor r="181" g="255" b="255"/>
+              <font name="Sans" size="14" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-accounting" xsi:type="Element" x="1139" y="653" w="271" h="81" elementRef="id-app-compta">
+            <style>
+              <fillColor r="255" g="255" b="255"/>
+              <font name="Sans" size="13" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+          <node identifier="id-n-flux-information-accountant" xsi:type="Element" x="1180" y="765" w="188" h="53" elementRef="id-a-comptable">
+            <style>
+              <fillColor r="255" g="128" b="128"/>
+              <font name="Sans" size="15" style="plain">
+                <color r="0" g="0" b="0"/>
+              </font>
+            </style>
+          </node>
+        </node>
+        <connection identifier="id-c-flux-information-submit" source="id-n-flux-information-client-1" target="id-n-flux-information-gw-1" relationshipRef="id-r-c-flux-information-submit" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-begin" source="id-n-flux-information-gw-1" target="id-n-flux-information-cam-1" relationshipRef="id-r-c-flux-information-begin" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-validate-esb" source="id-n-flux-information-cam-1" target="id-n-flux-information-cf-1" relationshipRef="id-r-c-flux-information-validate-esb" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-validate" source="id-n-flux-information-cf-1" target="id-n-flux-information-order-1" relationshipRef="id-r-c-flux-information-validate" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-logistics" source="id-n-flux-information-cam-1" target="id-n-flux-information-ex-1" relationshipRef="id-r-c-flux-information-logistics" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="756" y="165"/>
+          <bendpoint x="756" y="192"/>
+        </connection>
+        <connection identifier="id-c-flux-information-stock" source="id-n-flux-information-ex-1" target="id-n-flux-information-stock-1" relationshipRef="id-r-c-flux-information-stock" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-shipment" source="id-n-flux-information-ex-1" target="id-n-flux-information-ship-1" relationshipRef="id-r-c-flux-information-shipment" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1045" y="322"/>
+        </connection>
+        <connection identifier="id-c-flux-information-publish" source="id-n-flux-information-ship-1" target="id-n-flux-information-bus-1" relationshipRef="id-r-c-flux-information-publish" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+          <bendpoint x="1100" y="371"/>
+          <bendpoint x="357" y="371"/>
+        </connection>
+        <connection identifier="id-c-flux-information-consume" source="id-n-flux-information-bus-1" target="id-n-flux-information-ex-1" relationshipRef="id-r-c-flux-information-consume" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-correlate" source="id-n-flux-information-ex-1" target="id-n-flux-information-cam-1" relationshipRef="id-r-c-flux-information-correlate" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+          <bendpoint x="627" y="172"/>
+          <bendpoint x="627" y="150"/>
+        </connection>
+        <connection identifier="id-c-flux-information-track-gateway" source="id-n-flux-information-client-2" target="id-n-flux-information-gw-2" relationshipRef="id-r-c-flux-information-track-gateway" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-track-esb" source="id-n-flux-information-gw-2" target="id-n-flux-information-cf-2" relationshipRef="id-r-c-flux-information-track-esb" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-update-track" source="id-n-flux-information-cf-2" target="id-n-flux-information-order-2" relationshipRef="id-r-c-flux-information-update-track" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-invoice" source="id-n-flux-information-cam-2" target="id-n-flux-information-cf-2" relationshipRef="id-r-c-flux-information-invoice" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="311" y="573"/>
+          <bendpoint x="588" y="573"/>
+        </connection>
+        <connection identifier="id-c-flux-information-invoice-service" source="id-n-flux-information-cf-2" target="id-n-flux-information-inv-2" relationshipRef="id-r-c-flux-information-invoice-service" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="595" y="615"/>
+        </connection>
+        <connection identifier="id-c-flux-information-request-adapter" source="id-n-flux-information-inv-2" target="id-n-flux-information-ad-2" relationshipRef="id-r-c-flux-information-request-adapter" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-accounting-request" source="id-n-flux-information-ad-2" target="id-n-flux-information-accounting" relationshipRef="id-r-c-flux-information-accounting-request" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+          <bendpoint x="1067" y="673"/>
+        </connection>
+        <connection identifier="id-c-flux-information-accounting-event" source="id-n-flux-information-accounting" target="id-n-flux-information-ad-2" relationshipRef="id-r-c-flux-information-accounting-event" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+          <bendpoint x="1089" y="717"/>
+        </connection>
+        <connection identifier="id-c-flux-information-finance-relay" source="id-n-flux-information-ad-2" target="id-n-flux-information-cf-2" relationshipRef="id-r-c-flux-information-finance-relay" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+          <bendpoint x="909" y="577"/>
+          <bendpoint x="765" y="577"/>
+        </connection>
+        <connection identifier="id-c-flux-information-finance-message" source="id-n-flux-information-cf-2" target="id-n-flux-information-cam-2" relationshipRef="id-r-c-flux-information-finance-message" xsi:type="Relationship">
+          <style>
+            <lineColor r="157" g="36" b="27"/>
+            <font name="Sans" size="12" style="plain">
+              <color r="157" g="36" b="27"/>
+            </font>
+          </style>
+          <bendpoint x="464" y="603"/>
+          <bendpoint x="207" y="603"/>
+        </connection>
+        <connection identifier="id-c-flux-information-payment" source="id-n-flux-information-accountant" target="id-n-flux-information-accounting" relationshipRef="id-r-c-flux-information-payment" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
+        </connection>
+        <connection identifier="id-c-flux-information-persist" source="id-n-flux-information-order-2" target="id-n-flux-information-db-2" relationshipRef="id-r-c-flux-information-persist" xsi:type="Relationship">
+          <style>
+            <font name="Sans" size="12" style="plain">
+              <color r="0" g="0" b="0"/>
+            </font>
+          </style>
         </connection>
       </view>
     </diagrams>

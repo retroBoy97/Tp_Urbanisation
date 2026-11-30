@@ -4,8 +4,11 @@ Owner: Iyed. Final deliverable: one Open Exchange XML with all views (motivation
 
 | File | Content |
 |---|---|
-| `LogiSphere_OpenExchange.xml` | Shared model with the unified view, the AS-IS and TO-BE application views, and the Phase D deployment view |
+| `LogiSphere_OpenExchange.xml` | Shared model with the unified view, AS-IS and TO-BE application views, report figures, and the Phase D deployment view |
 | `LogiSphere_Deployment_Phase_D.png` | Phase D view exported from Archi for review and report inclusion |
+| `LogiSphere_Collaboration.png` | Figure 12, Vue de collaboration applicative |
+| `LogiSphere_Data_View.png` | Figure 13, Vue de gestion des données cible |
+| `LogiSphere_Information_Flows.png` | Figure 14, Vue des flux d’information |
 
 Import in Archi: **File > Import > Open Exchange XML Model**. Export a view as an image: open the view, **File > Export > View As Image…**, PNG, scale 200 %, file name without `:` (Windows refuses it).
 
