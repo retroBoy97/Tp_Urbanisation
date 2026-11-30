@@ -40,11 +40,13 @@ python camunda/run_scenario.py --errors   # also the two refusal paths of Proces
 
 Addresses default to `localhost` and can be changed with `CAMUNDA_URL`, `ORDER_URL`, `SHIPMENT_URL` and `GATEWAY_URL` (default `http://localhost:8000`). Exit code `0` means every step succeeded.
 
-Full target chain (Gateway → Camunda → 2 ESBs → services, event through the broker listener; only the Finance events are still sent by the script):
+Full target chain through Kong, both ESBs, RabbitMQ and the accounting app:
 
 ```bash
-python camunda/run_scenario.py --via-gateway --no-forward --errors
+python camunda/run_scenario.py --via-gateway --no-forward --no-finance-events --errors
 ```
+
+When the full run displays the invoice number, validate it and record its payment in a second terminal using the [accounting commands](../services/finance-adapter/README.md#rehearse-the-workflow).
 
 For the Docker-only run with Finance events from the accounting app, follow the [accounting rehearsal](../services/finance-adapter/README.md#rehearse-the-workflow) with `--no-finance-events`. That run still uses the script to forward the delivery event.
 

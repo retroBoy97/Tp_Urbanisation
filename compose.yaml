@@ -100,6 +100,8 @@ services:
       FINANCE_DB: /data/finance.sqlite3
       FINANCE_EVENT_URL: ${FINANCE_EVENT_URL:-http://camunda:8080/engine-rest/message}
       FINANCE_ORDER_URL: http://order-service:8001
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - finance-data:/data
 

@@ -147,7 +147,7 @@ Content-Type: application/json
 | PaymentService | Reports the payments entered in the accounting application, instead of writing them there (`recordPayment` today) | Services owner |
 | ESB Commandes & Finance | Forwards both messages to `POST /engine-rest/message` | Maher |
 
-The local rehearsal sends both messages directly to Camunda. For ESB routing, point the adapter at Maher's relay once it is available.
+The local rehearsal sends both messages directly to Camunda. For ESB routing, point the adapter at `POST /finance/events` on the [Orders & Finance ESB](../esb-orders-finance/README.md).
 
 ## Starting an order (API Gateway)
 

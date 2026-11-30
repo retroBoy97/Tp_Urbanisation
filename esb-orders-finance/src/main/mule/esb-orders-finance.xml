@@ -16,6 +16,39 @@ http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/htt
 	<http:request-config name="HTTP_Request_configuration2" doc:name="HTTP Request configuration" doc:id="0f5926e4-c8ab-481b-ac79-a4523f0f8b13" >
 		<http:request-connection host="${payment.host}" port="${payment.port}" />
 	</http:request-config>
+	<http:request-config name="Camunda_Request">
+		<http:request-connection host="${camunda.host}" port="${camunda.port}" />
+	</http:request-config>
+	<flow name="relay-finance-event">
+		<http:listener config-ref="HTTP_Listener_config" path="/finance/events" allowedMethods="POST">
+			<http:response statusCode="#[vars.responseStatus]" />
+		</http:listener>
+		<choice>
+			<when expression="#[payload is Object and ((payload.messageName default '') == 'FactureValidee' or (payload.messageName default '') == 'PaiementEnregistre') and ((payload.businessKey default '') is String) and ((payload.businessKey default '') matches /CMD-[0-9]+/) and (payload.processVariables is Object)]">
+				<set-variable variableName="financeEvent" value="#[payload.messageName ++ ' for ' ++ payload.businessKey]" />
+				<http:request config-ref="Camunda_Request" method="POST" path="/engine-rest/message" followRedirects="false">
+					<http:body><![CDATA[#[output application/json
+---
+{
+  messageName: payload.messageName,
+  businessKey: payload.businessKey,
+  processVariables: payload.processVariables filterObject ((value, key) ->
+    (key as String) == "factureId" or (payload.messageName == "PaiementEnregistre" and
+      contains(["referencePaiement", "montant"], key as String)))
+}]]]></http:body>
+					<http:response-validator>
+						<http:failure-status-code-validator values="999" />
+					</http:response-validator>
+				</http:request>
+				<set-variable variableName="responseStatus" value="#[attributes.statusCode]" />
+				<logger level="INFO" message="#[output application/java --- 'Finance event ' ++ vars.financeEvent ++ ' → Camunda HTTP ' ++ (vars.responseStatus as String)]" />
+			</when>
+			<otherwise>
+				<set-variable variableName="responseStatus" value="#[422]" />
+				<set-payload mimeType="application/json" value='{"erreur":"DONNEES_INVALIDES","message":"Événement Finance ou numéro de commande invalide"}' />
+			</otherwise>
+		</choice>
+	</flow>
 	<flow name="esb-orders-financeFlow3" doc:id="e2e2c160-ebac-4f64-8f4e-37f29da1aada" >
 		<http:listener doc:name="Listener" doc:id="ec1b41de-a747-4d2a-9a65-149a5d439ee0" config-ref="HTTP_Listener_config" path="/paiements" allowedMethods="POST">
 			<http:response statusCode="#[attributes.statusCode]" />
